@@ -40,6 +40,7 @@ React Compiler is enabled (`experiments.reactCompiler`) — do not hand-add `use
 | Typecheck | `pnpm exec tsc --noEmit` |
 | Format | `pnpm format` (`prettier --write`) |
 | Format check | `pnpm format:check` |
+| Design lint (UI gate 8) | `python3 .claude/skills/design-check/scripts/design_lint.py` (changed files; `--all` for every UI file) |
 
 Build, `/review`, `/solve` and QA run exactly these — keep them accurate. There is no test runner wired
 yet; add one (and the command here) when tests are introduced.
