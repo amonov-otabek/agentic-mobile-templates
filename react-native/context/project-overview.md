@@ -76,7 +76,7 @@ placeholder `(protected)` screens (`messages`, `notifications`, `users`). They a
 
 ## In scope (this milestone)
 
-- Feature areas become `context/features-list/` specs; identity is the reference.
+- Feature areas become `context/features/` specs; identity is the reference.
   Planned domains follow the same shape.
 
 ## Out of scope

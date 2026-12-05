@@ -1,8 +1,9 @@
 # Feature 01 — Mobile Setup & Scaffold
 
 - Feature ID: FEAT-01
-- Status: draft
+- Status: todo
 - Depends on: none
+- App: `react-native`
 
 > Source of truth for the **mobile foundation** of this Expo + React Native app. It stands
 > up the runnable shell — stack, env, typed envelope/JWT API client, secure-store token
@@ -18,7 +19,49 @@ auth, persists tokens in `expo-secure-store`, navigates via Expo Router file-bas
 groups with an auth guard, themes light/dark from NativeWind design tokens, and localizes
 through i18next (en/ru/uz).
 
-## Scope
+## Capabilities
+
+`[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
+
+- [ ] `pnpm install` succeeds; only one lockfile (`pnpm-lock.yaml`) present; `pnpm start`/
+      `ios`/`android`/`web` boot Metro and render the shell.
+- [ ] `@/*` and `@/assets/*` aliases resolve via tsconfig; no deep `../../..` chains.
+- [ ] `shared/libs/api.ts` prepends `EXPO_PUBLIC_API_URL`, attaches the bearer token, unwraps
+      `{ success, data, meta? }`, throws typed `ApiError` on failure, and resolves `204` to
+      `undefined`; `getPaginated` returns `{ data, meta }`.
+- [ ] `shared/libs/storage.ts` reads/writes tokens via `expo-secure-store` on native and
+      `localStorage` on web; storage failures do not crash; no secrets bundled (only
+      `EXPO_PUBLIC_API_URL`).
+- [ ] i18next loads `en/ru/uz`, the `expo-localization` detector + `LocaleSwitch` work, and
+      every visible string resolves through `t(...)`.
+- [ ] Light/dark theme follows the OS (`userInterfaceStyle: automatic`); all visual values
+      come from `global.css` tokens compiled to hex by `metro.config.js` (no raw hex/px in JSX).
+- [ ] Expo Router mounts `(public)`, `(auth)`, and `(protected)` (Tabs) groups; `index.tsx`
+      redirects authed→`/dashboard`, guest→`/home`.
+- [ ] `(protected)/_layout` redirects unauthenticated users to `/sign-in`; `(auth)/_layout`
+      keeps authed users out of the auth group.
+- [ ] Providers compose i18n → Query → AuthProvider → toaster once and mount in
+      `app/_layout.tsx`; `AuthProvider` awaits `loadSession()` before first paint.
+- [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
+
+## Contract
+
+### Consumed API
+
+- None directly. This feature defines the **client** of the backend envelope contract
+  (`/api/v1`, `{ success, data, meta? }`) consumed by every later feature; it makes no real
+  endpoint calls itself. See `context/api-context.md`.
+
+### UI / components used
+
+- Route shells (`src/app/**`, `src/layout/{auth-layout,coming-soon}`),
+  `shared/components/provider/*`, `shared/components/ui/*` primitives,
+  `shared/components/widgets/{Icons,LocaleSwitch}`, `shared/hooks/useToast`, tokens in
+  `src/global.css`.
+
+## Notes
+
+### Scope
 
 - **Stack & tooling** — Expo SDK ~56 (managed workflow), React Native ~0.85 (Hermes),
   TypeScript 6 (`strict`, `expo/tsconfig.base`), Expo Router 56 (`typedRoutes`,
@@ -68,42 +111,11 @@ through i18next (en/ru/uz).
 - Out of scope: any auth/business logic, feature data wiring, public marketing site beyond a
   single placeholder `home`, tests (FEAT-08).
 
-## Consumed API
+## Implementation home
 
-- None directly. This feature defines the **client** of the backend envelope contract
-  (`/api/v1`, `{ success, data, meta? }`) consumed by every later feature; it makes no real
-  endpoint calls itself. See `context/api-context.md`.
+Per `context/architecture.md` § Folder structure; specs at the mirrored path in `test/`
+(§ Test structure).
 
-## UI / components used
+## Check log
 
-- Route shells (`src/app/**`, `src/layout/{auth-layout,coming-soon}`),
-  `shared/components/provider/*`, `shared/components/ui/*` primitives,
-  `shared/components/widgets/{Icons,LocaleSwitch}`, `shared/hooks/useToast`, tokens in
-  `src/global.css`.
-
-## Acceptance criteria
-
-- [ ] `pnpm install` succeeds; only one lockfile (`pnpm-lock.yaml`) present; `pnpm start`/
-      `ios`/`android`/`web` boot Metro and render the shell.
-- [ ] `@/*` and `@/assets/*` aliases resolve via tsconfig; no deep `../../..` chains.
-- [ ] `shared/libs/api.ts` prepends `EXPO_PUBLIC_API_URL`, attaches the bearer token, unwraps
-      `{ success, data, meta? }`, throws typed `ApiError` on failure, and resolves `204` to
-      `undefined`; `getPaginated` returns `{ data, meta }`.
-- [ ] `shared/libs/storage.ts` reads/writes tokens via `expo-secure-store` on native and
-      `localStorage` on web; storage failures do not crash; no secrets bundled (only
-      `EXPO_PUBLIC_API_URL`).
-- [ ] i18next loads `en/ru/uz`, the `expo-localization` detector + `LocaleSwitch` work, and
-      every visible string resolves through `t(...)`.
-- [ ] Light/dark theme follows the OS (`userInterfaceStyle: automatic`); all visual values
-      come from `global.css` tokens compiled to hex by `metro.config.js` (no raw hex/px in JSX).
-- [ ] Expo Router mounts `(public)`, `(auth)`, and `(protected)` (Tabs) groups; `index.tsx`
-      redirects authed→`/dashboard`, guest→`/home`.
-- [ ] `(protected)/_layout` redirects unauthenticated users to `/sign-in`; `(auth)/_layout`
-      keeps authed users out of the auth group.
-- [ ] Providers compose i18n → Query → AuthProvider → toaster once and mount in
-      `app/_layout.tsx`; `AuthProvider` awaits `loadSession()` before first paint.
-- [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
-
-## Tasks
-
-<!-- Left for /parse-features to decompose. -->
+<!-- Written by /review. Leave empty. -->

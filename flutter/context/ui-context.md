@@ -124,7 +124,7 @@ message + retry; empty states render an explicit empty widget (no blank screen).
 
 ## Widget / component registry (living document)
 
-Updated by Builders after every new shared widget; checked by Builders before every
+Updated by the build after every new shared widget; checked by the build before every
 new widget; audited by QA and `/review`. Feature-local widgets that are not reused
 live under the feature and need not be registered; anything shared MUST be. One entry
 per widget:

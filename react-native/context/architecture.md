@@ -1,7 +1,7 @@
 # Architecture Context
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
-non-negotiable for Builders — QA rejects violations. Derived from the `react-native`
+non-negotiable for agents — QA rejects violations. Derived from the `react-native`
 (Expo) reference template; keep it locked.
 
 ## Stack
@@ -41,7 +41,7 @@ React Compiler is enabled (`experiments.reactCompiler`) — do not hand-add `use
 | Format | `pnpm format` (`prettier --write`) |
 | Format check | `pnpm format:check` |
 
-QA and Builders run exactly these — keep them accurate. There is no test runner wired
+Build, `/review`, `/solve` and QA run exactly these — keep them accurate. There is no test runner wired
 yet; add one (and the command here) when tests are introduced.
 
 ## Folder structure

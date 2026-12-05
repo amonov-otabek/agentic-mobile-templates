@@ -68,7 +68,7 @@ gates UI, the API enforces authorization.
 
 ## In scope (this milestone)
 
-- Feature areas become `context/features-list/` specs. The first is **01-setup-app**
+- Feature areas become `context/features/` specs. The first is **01-setup-app**
   (Flutter project + folder skeleton + core network/theme/router/storage + env +
   CI/lint). Auth and domain features follow, mirroring the backend's modules.
 

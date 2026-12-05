@@ -1,8 +1,9 @@
 # Feature 01 — Mobile Setup & Scaffold
 
 - Feature ID: FEAT-01
-- Status: draft
+- Status: todo
 - Depends on: none
+- App: `flutter`
 
 > Source of truth for the **mobile foundation** of this Flutter + Dart 3 app. It stands up
 > the runnable shell — stack, env/config, typed envelope/JWT API client, secure-store token
@@ -21,9 +22,57 @@ single-flight `401` refresh interceptor, navigates via `go_router` (auth flow + 
 shell route) behind a redirect guard, themes light/dark from Material 3 design tokens, and
 localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope`.
 
-## Scope
+## Capabilities
 
-### Planned structure (to build)
+`[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
+
+- [ ] `flutter pub get` succeeds; one committed `pubspec.lock`; `dart run build_runner build
+      --delete-conflicting-outputs` generates `*.g.dart`/`*.freezed.dart`; `flutter run
+      --dart-define-from-file=env/dev.json` boots the shell on iOS + Android.
+- [ ] Imports are package-relative (`package:app/...`); no deep `../../..` chains across feature
+      boundaries; `flutter analyze` and `dart format --output=none --set-exit-if-changed .` are clean.
+- [ ] `core/network` exposes one configured `dio` + `retrofit` client; the envelope parser yields
+      `ApiResponse<T>` / `PaginationMeta` on success and a typed `Failure` on
+      `{ success:false, error }`; `204` carries no body.
+- [ ] `core/storage` persists the access + refresh JWT pair via `flutter_secure_storage`; no token
+      ever lands in `shared_preferences`, logs, or source; the API base URL comes from `core/env`
+      (`--dart-define`), not source.
+- [ ] The auth interceptor attaches `Authorization: Bearer <token>`, performs single-flight refresh
+      on `401`, retries the original request once, and on refresh failure clears tokens and routes
+      to `/sign-in`.
+- [ ] `intl` loads en/ru/uz from ARB, locale follows the OS with an override via the locale switcher,
+      and every visible string resolves through the generated `l10n` lookup.
+- [ ] Light/dark `ThemeData` both ship from `ColorScheme.fromSeed` + tokens; all color/spacing/
+      radius/text come from `core/theme` (`tokens.dart`); no inline `Color(0x...)` or magic numbers
+      in widgets.
+- [ ] `go_router` mounts the auth flow branch and the protected `ShellRoute` (bottom-nav tabs); the
+      top-level `redirect` sends unauthenticated users to `/sign-in` and keeps authed users out of
+      the auth flow.
+- [ ] `ProviderScope` wraps the app in `main.dart`; core providers (api client, `TokenStore`, router,
+      locale/theme, auth-state) are injected via `ref`, with no global singletons.
+- [ ] Tokens-only theming, a11y, dart analyze, build, and tests pass.
+
+## Contract
+
+### Consumed API
+
+- None directly. This feature defines the **client** of the backend envelope contract
+  (`/api/v1`, `{ success, data, meta? }` / `{ success:false, error:{ code, message, fields? } }`)
+  consumed by every later feature; it makes no real endpoint calls itself. See
+  `context/api-context.md`.
+
+### UI / widgets used
+
+- `lib/app.dart` (root `MaterialApp.router`), `lib/core/router/*` route definitions, the
+  protected `ShellRoute` bottom-nav scaffold, `lib/core/theme/*` (`tokens.dart` + `app_theme.dart`),
+  and `lib/shared/widgets/*` primitives (`AppButton`, `AppTextField`/`AppField`, `AppCard`,
+  the async-state scaffold, the locale switcher).
+
+## Notes
+
+### Scope
+
+#### Planned structure (to build)
 
 - **Stack & tooling** — Flutter (stable), Dart 3 (records, patterns, sound null safety),
   Material 3 (`useMaterial3: true`), `flutter_riverpod` + `riverpod_generator`, `go_router`,
@@ -82,48 +131,11 @@ localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope
 - **Out of scope:** any auth/business logic, real feature data wiring, web/desktop targets,
   tests (FEAT-08).
 
-## Consumed API
+## Implementation home
 
-- None directly. This feature defines the **client** of the backend envelope contract
-  (`/api/v1`, `{ success, data, meta? }` / `{ success:false, error:{ code, message, fields? } }`)
-  consumed by every later feature; it makes no real endpoint calls itself. See
-  `context/api-context.md`.
+Per `context/architecture.md` § Folder structure; specs at the mirrored path in `test/`
+(§ Test structure).
 
-## UI / widgets used
+## Check log
 
-- `lib/app.dart` (root `MaterialApp.router`), `lib/core/router/*` route definitions, the
-  protected `ShellRoute` bottom-nav scaffold, `lib/core/theme/*` (`tokens.dart` + `app_theme.dart`),
-  and `lib/shared/widgets/*` primitives (`AppButton`, `AppTextField`/`AppField`, `AppCard`,
-  the async-state scaffold, the locale switcher).
-
-## Acceptance criteria
-
-- [ ] `flutter pub get` succeeds; one committed `pubspec.lock`; `dart run build_runner build
-      --delete-conflicting-outputs` generates `*.g.dart`/`*.freezed.dart`; `flutter run
-      --dart-define-from-file=env/dev.json` boots the shell on iOS + Android.
-- [ ] Imports are package-relative (`package:app/...`); no deep `../../..` chains across feature
-      boundaries; `flutter analyze` and `dart format --output=none --set-exit-if-changed .` are clean.
-- [ ] `core/network` exposes one configured `dio` + `retrofit` client; the envelope parser yields
-      `ApiResponse<T>` / `PaginationMeta` on success and a typed `Failure` on
-      `{ success:false, error }`; `204` carries no body.
-- [ ] `core/storage` persists the access + refresh JWT pair via `flutter_secure_storage`; no token
-      ever lands in `shared_preferences`, logs, or source; the API base URL comes from `core/env`
-      (`--dart-define`), not source.
-- [ ] The auth interceptor attaches `Authorization: Bearer <token>`, performs single-flight refresh
-      on `401`, retries the original request once, and on refresh failure clears tokens and routes
-      to `/sign-in`.
-- [ ] `intl` loads en/ru/uz from ARB, locale follows the OS with an override via the locale switcher,
-      and every visible string resolves through the generated `l10n` lookup.
-- [ ] Light/dark `ThemeData` both ship from `ColorScheme.fromSeed` + tokens; all color/spacing/
-      radius/text come from `core/theme` (`tokens.dart`); no inline `Color(0x...)` or magic numbers
-      in widgets.
-- [ ] `go_router` mounts the auth flow branch and the protected `ShellRoute` (bottom-nav tabs); the
-      top-level `redirect` sends unauthenticated users to `/sign-in` and keeps authed users out of
-      the auth flow.
-- [ ] `ProviderScope` wraps the app in `main.dart`; core providers (api client, `TokenStore`, router,
-      locale/theme, auth-state) are injected via `ref`, with no global singletons.
-- [ ] Tokens-only theming, a11y, dart analyze, build, and tests pass.
-
-## Tasks
-
-<!-- Left for /parse-features to decompose. -->
+<!-- Written by /review. Leave empty. -->

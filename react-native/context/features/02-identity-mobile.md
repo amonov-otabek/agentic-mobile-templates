@@ -1,8 +1,9 @@
 # Feature 02 — Identity & Auth (Mobile)
 
 - Feature ID: FEAT-02
-- Status: draft
+- Status: todo
 - Depends on: FEAT-01 (scaffold: API client, secure storage, providers, route groups, theme, i18n)
+- App: `react-native`
 
 > Source of truth for the **mobile identity layer**: the full auth screen surface, session +
 > token handling via `expo-secure-store`, the auth store + route guards, and the
@@ -18,9 +19,64 @@ identity API on device: token persistence in secure storage with rehydration on 
 guarded route groups, email verification, password reset, and a 2FA challenge — then build
 out the profile/settings and admin screens on top of the data layers that already ship.
 
-## Scope
+## Capabilities
 
-### Built today (real screens + flows)
+`[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
+
+- [ ] Sign-up and sign-in work against the live API; the access token is in memory and the
+      access + refresh pair is persisted in `expo-secure-store` and rehydrated on launch
+      (`loadSession()` in `AuthProvider` before first paint).
+- [ ] On `requires_two_fa`, the pending token is stashed in memory and `/two-factor`
+      completes auth (`/2fa/verify` → tokens).
+- [ ] `(protected)` redirects unauthenticated users to `/sign-in`; `(auth)` redirects authed
+      users to `/dashboard`; `index.tsx` routes by status.
+- [ ] Email-link verification, forgot → reset, and (settings) change-password flows work.
+- [ ] Settings screen edits profile, lists + revokes sessions (single + all), and runs the
+      full 2FA cycle: status → setup (QR) → enable (backup codes) → disable.
+- [ ] Admin users screen lists (paginated), toggles active, assigns a role, and deletes —
+      visible only to `role === 'admin'`; non-admins cannot reach it.
+- [ ] Server field errors (`error.fields`) map onto the right form inputs; assertions branch
+      on `error.code`, never message text.
+- [ ] Sign-out calls `/auth/logout`, clears secure storage + the store, and returns to `/home`.
+- [ ] All copy + validation errors localized (en/ru/uz); auth state lives in the Zustand
+      store; mutations invalidate the relevant query keys.
+- [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
+
+## Contract
+
+### Consumed API
+
+Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `error.fields`
+(messages are i18n-localized server-side).
+
+- **Auth:** `POST /auth/sign-in` (2FA → `requires_two_fa` + `pending_token`, else `tokens`)
+  · `POST /auth/sign-up` · `POST /auth/refresh` (`{ refresh_token }` → rotated pair)
+  · `POST /auth/logout` (`{ refresh_token }`).
+- **Verify / password:** `POST /auth/verify-email-link` · `POST /auth/forgot-password`
+  · `POST /auth/reset-password` · `PATCH /auth/password`.
+- **2FA:** `GET /2fa/status` · `POST /2fa/setup` (secret + QR) · `POST /2fa/enable`
+  (backup codes) · `POST /2fa/verify` (challenge → `AuthResponse`) · `DELETE /2fa/disable`.
+- **Profile:** `GET /profile/me` · `PATCH /profile/me`.
+- **Sessions:** `GET /sessions?limit=50` · `DELETE /sessions/:id` · `DELETE /sessions`.
+- **Admin (role-gated):** `GET /admin/users?page&limit` · `GET /admin/users/:id`
+  · `PATCH /admin/users/:id/toggle-active` · `PATCH /admin/users/:id/role` (`{ role_id }`)
+  · `DELETE /admin/users/:id` · `GET /admin/roles`.
+
+### UI / components used
+
+- Built: `features/identity/components/*` (`auth-provider`, `sign-in-form`, `sign-up-form`,
+  `two-factor-form`, `forgot-password-form`, `reset-password-form`, `verify-email-view`);
+  `layout/auth-layout`.
+- To build: `settings-form`/`password-form`/`two-factor-card`/`sessions-list`,
+  `users-list`/`roles-picker` under `features/identity/components/*`.
+- Shared primitives: `Button`, `Input`, `Field`, `Label`, `Card`, `Text`, `Checkbox`,
+  `Toaster`; `shared/hooks/useToast`; `Icons`; `(auth)` / `(protected)` route groups.
+
+## Notes
+
+### Scope
+
+#### Built today (real screens + flows)
 
 - **Auth screens** (`(auth)` group → `features/identity/pages/*` rendered inside `auth-layout`):
   - `sign-in-page` / `sign-in-form` — identifier (email/phone) + password, `remember_me`,
@@ -59,7 +115,7 @@ out the profile/settings and admin screens on top of the data layers that alread
     `useToggleUserStatus`, `useAssignRole`, `useDeleteUser`.
   - `api/{auth,profile,session,twofa,admin}.api.ts` thin wrappers over the typed client.
 
-### To build on top (screens for the already-wired data layers)
+#### To build on top (screens for the already-wired data layers)
 
 - **Settings screen** (`(protected)/settings` — currently a `ComingSoon` placeholder) →
   new `features/identity/pages/settings-page` + components: profile edit (`useUpdateProfile`),
@@ -74,55 +130,11 @@ out the profile/settings and admin screens on top of the data layers that alread
   silent-retry interceptor is a follow-up), OAuth providers, devices/security center, push
   registration (FEAT-06).
 
-## Consumed API
+## Implementation home
 
-Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `error.fields`
-(messages are i18n-localized server-side).
+Per `context/architecture.md` § Folder structure; specs at the mirrored path in `test/`
+(§ Test structure).
 
-- **Auth:** `POST /auth/sign-in` (2FA → `requires_two_fa` + `pending_token`, else `tokens`)
-  · `POST /auth/sign-up` · `POST /auth/refresh` (`{ refresh_token }` → rotated pair)
-  · `POST /auth/logout` (`{ refresh_token }`).
-- **Verify / password:** `POST /auth/verify-email-link` · `POST /auth/forgot-password`
-  · `POST /auth/reset-password` · `PATCH /auth/password`.
-- **2FA:** `GET /2fa/status` · `POST /2fa/setup` (secret + QR) · `POST /2fa/enable`
-  (backup codes) · `POST /2fa/verify` (challenge → `AuthResponse`) · `DELETE /2fa/disable`.
-- **Profile:** `GET /profile/me` · `PATCH /profile/me`.
-- **Sessions:** `GET /sessions?limit=50` · `DELETE /sessions/:id` · `DELETE /sessions`.
-- **Admin (role-gated):** `GET /admin/users?page&limit` · `GET /admin/users/:id`
-  · `PATCH /admin/users/:id/toggle-active` · `PATCH /admin/users/:id/role` (`{ role_id }`)
-  · `DELETE /admin/users/:id` · `GET /admin/roles`.
+## Check log
 
-## UI / components used
-
-- Built: `features/identity/components/*` (`auth-provider`, `sign-in-form`, `sign-up-form`,
-  `two-factor-form`, `forgot-password-form`, `reset-password-form`, `verify-email-view`);
-  `layout/auth-layout`.
-- To build: `settings-form`/`password-form`/`two-factor-card`/`sessions-list`,
-  `users-list`/`roles-picker` under `features/identity/components/*`.
-- Shared primitives: `Button`, `Input`, `Field`, `Label`, `Card`, `Text`, `Checkbox`,
-  `Toaster`; `shared/hooks/useToast`; `Icons`; `(auth)` / `(protected)` route groups.
-
-## Acceptance criteria
-
-- [ ] Sign-up and sign-in work against the live API; the access token is in memory and the
-      access + refresh pair is persisted in `expo-secure-store` and rehydrated on launch
-      (`loadSession()` in `AuthProvider` before first paint).
-- [ ] On `requires_two_fa`, the pending token is stashed in memory and `/two-factor`
-      completes auth (`/2fa/verify` → tokens).
-- [ ] `(protected)` redirects unauthenticated users to `/sign-in`; `(auth)` redirects authed
-      users to `/dashboard`; `index.tsx` routes by status.
-- [ ] Email-link verification, forgot → reset, and (settings) change-password flows work.
-- [ ] Settings screen edits profile, lists + revokes sessions (single + all), and runs the
-      full 2FA cycle: status → setup (QR) → enable (backup codes) → disable.
-- [ ] Admin users screen lists (paginated), toggles active, assigns a role, and deletes —
-      visible only to `role === 'admin'`; non-admins cannot reach it.
-- [ ] Server field errors (`error.fields`) map onto the right form inputs; assertions branch
-      on `error.code`, never message text.
-- [ ] Sign-out calls `/auth/logout`, clears secure storage + the store, and returns to `/home`.
-- [ ] All copy + validation errors localized (en/ru/uz); auth state lives in the Zustand
-      store; mutations invalidate the relevant query keys.
-- [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
-
-## Tasks
-
-<!-- Left for /parse-features to decompose. -->
+<!-- Written by /review. Leave empty. -->

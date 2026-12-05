@@ -67,7 +67,7 @@ or non-2xx response is thrown as `ApiError` (`status`, `code`, `message`, `field
 
 ## Consumed-endpoints registry (living document)
 
-Updated by Builders with every backend endpoint the app calls; checked before adding a
+Updated by the build with every backend endpoint the app calls; checked before adding a
 new call (reuse the existing `api/*` wrapper > duplicate). One row per endpoint the app
 consumes. The identity feature already wires the auth/profile/2fa surface — list those
 rows here as they are confirmed against the backend.

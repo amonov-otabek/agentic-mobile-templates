@@ -1,7 +1,7 @@
 # Architecture Context
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
-non-negotiable for Builders — QA rejects violations. This is the planned foundation
+non-negotiable for agents — QA rejects violations. This is the planned foundation
 for an empty Flutter project; keep it locked once building starts.
 
 ## Stack
@@ -42,7 +42,7 @@ generated, not hand-edited.
 | Build APK (release) | `flutter build apk --release --dart-define-from-file=env/prod.json` |
 | Build iOS (release) | `flutter build ipa --release --dart-define-from-file=env/prod.json` |
 
-QA and Builders run exactly these — keep them accurate. `flutter analyze` +
+Build, `/review`, `/solve` and QA run exactly these — keep them accurate. `flutter analyze` +
 `flutter test` are the green-build gate.
 
 ## Folder structure
@@ -87,7 +87,7 @@ presentation/
   widgets/        ← feature-local widgets composed by screens
 ```
 
-Every file a Builder creates must fit this tree; test files follow
+Every file an agent creates must fit this tree; test files follow
 **Test structure** below. New top-level folders under `lib/`
 require developer approval first.
 

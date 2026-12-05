@@ -92,7 +92,7 @@ shown directly (or remapped to a local string by code).
 
 ## Consumed-endpoints registry (living document)
 
-Updated by Builders with every endpoint the app starts calling; checked before adding
+Updated by the build with every endpoint the app starts calling; checked before adding
 a new datasource method (reuse > duplicate); audited by `/review`. One row per
 `/api/v1` endpoint the app consumes.
 
