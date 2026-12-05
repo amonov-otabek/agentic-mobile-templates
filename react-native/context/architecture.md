@@ -1,7 +1,7 @@
 # Architecture Context
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
-non-negotiable for agents — QA rejects violations. Derived from the `react-native`
+non-negotiable for agents — the gates reject violations. Derived from the `react-native`
 (Expo) reference template; keep it locked.
 
 ## Stack
@@ -42,7 +42,7 @@ React Compiler is enabled (`experiments.reactCompiler`) — do not hand-add `use
 | Format check | `pnpm format:check` |
 | Design lint (UI gate 8) | `python3 .claude/skills/design-check/scripts/design_lint.py` (changed files; `--all` for every UI file) |
 
-Build, `/review`, `/solve` and QA run exactly these — keep them accurate. There is no test runner wired
+Build, `/review` and `/solve` run exactly these — keep them accurate. There is no test runner wired
 yet; add one (and the command here) when tests are introduced.
 
 ## Folder structure
@@ -96,7 +96,7 @@ and render it inside a layout. New top-level folders require developer approval 
 
 ## Test structure (HARD)
 
-Every project built from this template uses this exact test layout. QA rejects a task whose test files break any rule below.
+Every project built from this template uses this exact test layout. Gate 4 fails any change whose test files break any rule below.
 
 ```
 test/
@@ -121,13 +121,13 @@ src/shared/libs/storage.ts                        → test/shared/libs/storage.s
 1. **One location only.** Every test file lives under `test/` at the project root — never next to a source file, never inside a module/feature folder, never in a second test folder.
 2. **Fixed root files — nothing else at the root.** `main.spec.tsx` covers bootstrap only: root `_layout.tsx` mounts the provider stack. `app.spec.tsx` covers navigation only: the entry redirect and `(auth)` / `(protected)` guards. `setup.ts` makes the suite self-contained: RNTL matchers, global mocks (fetch/API client, storage, secure-store, expo-router, i18n), test env values — loaded by the runner as its setup file; no developer `.env` is required. `helpers.tsx` holds render-with-providers (router, query client, i18n, theme), fixtures and mocks — no assertions. Besides these four, the root holds only mirrored folders and `e2e/`.
 3. **Mirror the source tree.** Every other spec sits at the path of the file it tests: same folder names, same file name, plus the `.spec.ts` / `.spec.tsx` suffix (`*.test.*` is not used). Never put a test file under `src/app/` — Expo Router would treat it as a route.
-4. **One spec per source file.** Moving or renaming a source file moves or renames its spec in the same task.
+4. **One spec per source file.** Moving or renaming a source file moves or renames its spec in the same change.
 5. **No catch-all spec.** Logic shared across the app is tested at the mirrored path of the file that owns it — never in a "global" / "misc" / "utils" spec.
 6. **Specs import only source code and the helpers file** — never another spec, never a fixture defined inside another spec.
 7. **End-to-end tests** live only in `test/e2e/`, named `<flow>.e2e-spec.ts` (or Maestro flows `<flow>.e2e.yaml` if Maestro is chosen). Unit/integration specs never go there; the e2e folder may hold one `helpers` file of its own (route/bridge mocks, launch fixtures).
-8. **Runner config follows the folder.** No test runner is wired yet. When one is added (`jest-expo` + React Native Testing Library): `roots: ['<rootDir>/test']`, match `*.spec.{ts,tsx}` excluding `test/e2e/`, `setupFiles: ['<rootDir>/test/setup.ts']`, coverage measures `src/`; then add the commands to the table above. If the config disagrees with this section, fix the config in the same task.
+8. **Runner config follows the folder.** No test runner is wired yet. When one is added (`jest-expo` + React Native Testing Library): `roots: ['<rootDir>/test']`, match `*.spec.{ts,tsx}` excluding `test/e2e/`, `setupFiles: ['<rootDir>/test/setup.ts']`, coverage measures `src/`; then add the commands to the table above. If the config disagrees with this section, fix the config in the same change.
 9. **Same tree in every template.** The root file names (`main`, `app`, `setup`, `helpers`, `e2e/`) are identical across all stacks, so a developer moving between a TS and a Python API finds the same layout. A change to this rule is applied to every template at once.
-10. **Legacy layout is drift, not precedent.** If existing code or a feature spec places tests elsewhere (e.g. a module's own `tests/` folder or `*.test.ts` files), new and modified tests still follow this section; moving the old ones is its own task — surface the drift to the developer, never silently mass-move files.
+10. **Legacy layout is drift, not precedent.** If existing code or a feature spec places tests elsewhere (e.g. a module's own `tests/` folder or `*.test.ts` files), new and modified tests still follow this section; moving the old ones is its own change — surface the drift to the developer, never silently mass-move files.
 
 ## Boundary rules (HARD)
 

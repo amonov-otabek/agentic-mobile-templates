@@ -2,7 +2,7 @@
 
 Machine-readable design system: tokens, theme, and the living component registry.
 `context/ui-rules.md` says how to use these values; this file IS the values. Lock this
-before the first UI task is built — retrofitting a design system is how features get
+before the first UI build is built — retrofitting a design system is how features get
 rebuilt (lesson learned from previous projects).
 
 ## Theme
@@ -95,7 +95,7 @@ sections `gap-4`, screen sections `gap-6`. Control heights: `h-9` (sm) / `h-11`
 ## Component registry (living document)
 
 Updated by the build after every new component; checked by the build before every new
-component; audited by QA and `/review`. One entry per component:
+component; audited by the build and `/review`. One entry per component:
 
 ```markdown
 ### ComponentName
@@ -161,5 +161,5 @@ _(feature components — sign-in-form, sign-up-form, etc. — registered by thei
 
 1. No visual value outside `src/global.css` (consumed as NativeWind classes).
 2. New tokens are added to `global.css` first, then used — never inline-then-backfill.
-3. The registry never goes stale: building a component and not registering it is a QA
-   rejection. Check the registry before building — reuse beats re-create.
+3. The registry never goes stale: building a component and not registering it fails the gates
+   . Check the registry before building — reuse beats re-create.

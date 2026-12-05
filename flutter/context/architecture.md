@@ -1,7 +1,7 @@
 # Architecture Context
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
-non-negotiable for agents — QA rejects violations. This is the planned foundation
+non-negotiable for agents — the gates reject violations. This is the planned foundation
 for an empty Flutter project; keep it locked once building starts.
 
 ## Stack
@@ -43,7 +43,7 @@ generated, not hand-edited.
 | Build iOS (release) | `flutter build ipa --release --dart-define-from-file=env/prod.json` |
 | Design lint (UI gate 8) | `python3 .claude/skills/design-check/scripts/design_lint.py` (changed files; `--all` for every UI file) |
 
-Build, `/review`, `/solve` and QA run exactly these — keep them accurate. `flutter analyze` +
+Build, `/review` and `/solve` run exactly these — keep them accurate. `flutter analyze` +
 `flutter test` are the green-build gate.
 
 ## Folder structure
@@ -94,7 +94,7 @@ require developer approval first.
 
 ## Test structure (HARD)
 
-Every project built from this template uses this exact test layout. QA rejects a task whose test files break any rule below.
+Every project built from this template uses this exact test layout. Gate 4 fails any change whose test files break any rule below.
 
 ```
 test/
@@ -120,13 +120,13 @@ lib/features/auth/data/repositories/auth_repository_impl.dart
 1. **One location only.** Every test file lives under `test/` at the project root (end-to-end: `integration_test/`, which Flutter requires) — never next to a source file, never inside a module/feature folder, never in a second test folder.
 2. **Fixed root files — nothing else at the root.** `main_test.dart` covers bootstrap only: `main()` wiring and `ProviderScope` overrides. `app_test.dart` covers the root widget only: theme, router, localization wiring. `flutter_test_config.dart` is the setup file (Flutter auto-loads this exact name): fake `--dart-define` env, secure-storage and HTTP mocks, golden config — no device config needed. `helpers.dart` holds `pumpApp()`, mocktail mocks and fixtures — no assertions. Besides these four, the root holds only mirrored folders and `e2e/`.
 3. **Mirror the source tree.** Every other spec sits at the path of the file it tests: same folder names, same file name, plus the `_test.dart` suffix — `flutter test` only discovers `*_test.dart`, and this cannot be configured, so Dart is the one stack without `spec` in the name.
-4. **One spec per source file.** Moving or renaming a source file moves or renames its spec in the same task.
+4. **One spec per source file.** Moving or renaming a source file moves or renames its spec in the same change.
 5. **No catch-all spec.** Logic shared across the app is tested at the mirrored path of the file that owns it — never in a "global" / "misc" / "utils" spec.
 6. **Specs import only source code and the helpers file** — never another spec, never a fixture defined inside another spec.
 7. **End-to-end tests** live only in `integration_test/`, named `<flow>_test.dart`. Unit/integration specs never go there; the e2e folder may hold one `helpers` file of its own (route/bridge mocks, launch fixtures).
-8. **Runner config follows the folder.** `flutter test` runs `test/`; `flutter test integration_test` runs e2e; coverage (`--coverage`) measures `lib/`. Generated files (`*.g.dart`, `*.freezed.dart`) get no spec. If the config disagrees with this section, fix the config in the same task.
+8. **Runner config follows the folder.** `flutter test` runs `test/`; `flutter test integration_test` runs e2e; coverage (`--coverage`) measures `lib/`. Generated files (`*.g.dart`, `*.freezed.dart`) get no spec. If the config disagrees with this section, fix the config in the same change.
 9. **Same tree in every template.** The root file names (`main`, `app`, `setup`, `helpers`, `e2e/`) are identical across all stacks, so a developer moving between a TS and a Python API finds the same layout. A change to this rule is applied to every template at once.
-10. **Legacy layout is drift, not precedent.** If existing code or a feature spec places tests elsewhere (e.g. a module's own `tests/` folder or `*.test.ts` files), new and modified tests still follow this section; moving the old ones is its own task — surface the drift to the developer, never silently mass-move files.
+10. **Legacy layout is drift, not precedent.** If existing code or a feature spec places tests elsewhere (e.g. a module's own `tests/` folder or `*.test.ts` files), new and modified tests still follow this section; moving the old ones is its own change — surface the drift to the developer, never silently mass-move files.
 
 ## Boundary rules (HARD)
 

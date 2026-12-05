@@ -84,7 +84,7 @@ Feature-first layout `lib/features/notification/{data,domain,presentation}`.
 - **Push registration** (`data/datasources/push_service` + `presentation/widgets/push_toggle`) —
   request permission and obtain a device push token via an approved package (e.g.
   `firebase_messaging`, or `flutter_local_notifications` for local display) — a new pub dep +
-  native config (iOS APNs / Android FCM) requires developer approval (note it in QA notes); then
+  native config (iOS APNs / Android FCM) requires developer approval (note it in the build report); then
   register the token with the backend; handle a foreground message listener that pushes into
   Riverpod state (never directly into widgets).
 - **Providers** (`presentation/providers/notification_notifier`) — paginated feed notifier, unread

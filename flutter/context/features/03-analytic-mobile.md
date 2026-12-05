@@ -71,7 +71,7 @@ Feature-first layout `lib/features/analytic/{data,domain,presentation}`.
   summary, laid out as `AppCard`s.
 - **Events chart** (`presentation/widgets/events_chart`) — time-series visualization using an
   approved Flutter chart package (e.g. `fl_chart`) — a new pub dep requires developer approval
-  (note it in QA notes); colors come only from chart/theme tokens (extend the theme via the
+  (note it in the build report); colors come only from chart/theme tokens (extend the theme via the
   `AppStatusColors`/a chart `ThemeExtension`). Falls back to a summarized list if a chart dep is
   not approved.
 - **Event list** (`presentation/widgets/event_list`) — paginated list (`ListView`/`Sliver`) of

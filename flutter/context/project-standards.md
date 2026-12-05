@@ -5,8 +5,8 @@ app (foundation for an empty project). Treat as locked.
 
 ## Engineering mindset
 
-1. **Think first** — read the task block and relevant context before writing code.
-2. **Scope is sacred** — build what the task says; nothing more, nothing less.
+1. **Think first** — read the feature file and relevant context before writing code.
+2. **Scope is sacred** — build what the capability says; nothing more, nothing less.
 3. **Every change is verifiable** — if it can't be tested or observed, it isn't done.
 4. **Clean over clever** — boring, readable widgets and notifiers win.
 5. **One thing at a time** — never mix refactoring with feature work.
@@ -99,14 +99,14 @@ app (foundation for an empty project). Treat as locked.
 - `flutter_test` for unit (notifiers, repositories, mappers) and widget tests;
   `mocktail` for mocks; `integration_test` for critical e2e flows.
 - New behavior ships with a happy-path test plus at least one edge/error case
-  (e.g. a `Failure` path). Pre-existing tests stay green — a task that breaks them is
+  (e.g. a `Failure` path). Pre-existing tests stay green — a change that breaks them is
   not done.
 
 ## Comments, TODOs, dependencies
 
-- Comments explain *why*, where the code can't. No TODO/FIXME/HACK without a linked task.
+- Comments explain *why*, where the code can't. No TODO/FIXME/HACK without a linked bug or feature.
 - Prefer existing dependencies; a new pub package requires developer approval (note it
-  in QA notes) and must be sound-null-safe and maintained.
+  in the build report) and must be sound-null-safe and maintained.
 - Before using any third-party package, load its installed skill if present or verify
   against the installed version's docs — APIs drift, training data goes stale.
 - pub is the package manager (see `context/architecture.md`); commit one `pubspec.lock`.

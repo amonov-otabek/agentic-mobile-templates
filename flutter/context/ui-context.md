@@ -2,7 +2,7 @@
 
 Machine-readable design system: tokens, theme, and the living widget registry.
 `context/ui-rules.md` says how to use these values; this file IS the values. Lock this
-before the first UI task is built — retrofitting a design system is how features get
+before the first UI build is built — retrofitting a design system is how features get
 rebuilt (lesson learned from previous projects). This is the primary design reference
 for the app.
 
@@ -125,7 +125,7 @@ message + retry; empty states render an explicit empty widget (no blank screen).
 ## Widget / component registry (living document)
 
 Updated by the build after every new shared widget; checked by the build before every
-new widget; audited by QA and `/review`. Feature-local widgets that are not reused
+new widget; audited by the build and `/review`. Feature-local widgets that are not reused
 live under the feature and need not be registered; anything shared MUST be. One entry
 per widget:
 
@@ -138,7 +138,7 @@ per widget:
 - Used by: screens/features using it
 ```
 
-_(empty — first entry added by the first UI task)_
+_(empty — first entry added by the first UI build)_
 
 ## Invariants
 
@@ -147,7 +147,7 @@ _(empty — first entry added by the first UI task)_
    `AppSpacing`/`AppRadius` scales.
 2. New tokens are added here (and in `core/theme`) first, then used — never
    inline-then-backfill.
-3. The registry never goes stale: building a shared widget and not registering it is a
-   QA rejection.
+3. The registry never goes stale: building a shared widget and not registering it fails the
+   gates .
 4. Both themes stay in lockstep: any token that affects color must resolve correctly in
    light AND dark.

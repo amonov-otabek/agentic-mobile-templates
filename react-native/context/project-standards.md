@@ -6,8 +6,8 @@ work and `context/api-context.md` for the consumed backend. Treat as locked.
 
 ## Engineering mindset
 
-1. **Think first** — read the task block and relevant context before writing code.
-2. **Scope is sacred** — build what the task says; nothing more, nothing less.
+1. **Think first** — read the feature file and relevant context before writing code.
+2. **Scope is sacred** — build what the capability says; nothing more, nothing less.
 3. **Every change is verifiable** — if it can't be observed in the running app, it isn't done.
 4. **Clean over clever** — boring, readable components win.
 5. **One thing at a time** — never mix refactoring with feature work.
@@ -115,8 +115,8 @@ work and `context/api-context.md` for the consumed backend. Treat as locked.
 
 ## Comments, TODOs, dependencies
 
-- Comments explain *why*, where the code can't. No TODO/FIXME/HACK without a linked task.
+- Comments explain *why*, where the code can't. No TODO/FIXME/HACK without a linked bug or feature.
 - Prefer existing dependencies; a new one (especially native modules) requires developer
-  approval — note it in QA notes and confirm Expo SDK 56 compatibility.
+  approval — note it in the build report and confirm Expo SDK 56 compatibility.
 - Before using any third-party library, verify against the installed version's docs —
   RN/Expo APIs drift fast. Do not introduce a second lockfile.
