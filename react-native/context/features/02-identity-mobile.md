@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-01 (scaffold: API client, secure storage, providers, route groups, theme, i18n)
 - App: `react-native`
+- Prototype: pending
 
 > Build it with "build FEAT-02"; `/review 02` records what works.
 

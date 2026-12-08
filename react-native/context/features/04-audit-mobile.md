@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
 - App: `react-native`
+- Prototype: pending
 
 > Build it with "build FEAT-04"; `/review 04` records what works.
 

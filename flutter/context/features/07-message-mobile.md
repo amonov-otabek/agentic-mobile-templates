@@ -4,6 +4,7 @@
 - Status: todo
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded shell screen)
 - App: `flutter`
+- Prototype: pending
 
 > Build it with "build FEAT-07"; `/review 07` records what works.
 
