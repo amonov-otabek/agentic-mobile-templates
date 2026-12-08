@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded shell screen)
 - App: `flutter`
 
-> Source of truth for the authenticated **payments** screen: a payments list with create +
-> refund, and an invoices list with a pay action. Consumes the backend `payment` domain.
-> TO-BUILD on an empty project — `lib/features/payment/` does not exist yet; this spec is the
-> build-out plan, built like identity (FEAT-02) when scoped.
+> Build it with "build FEAT-05"; `/review 05` records what works.
 
 ## Goal
 
@@ -54,11 +51,6 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
   protected `ShellRoute` tab group.
 
 ## Notes
-
-### Current state (to build)
-
-There is no payments screen and no `lib/features/payment/` tree yet. This feature adds the
-payments screen and its `data`/`domain`/`presentation` layers.
 
 ### Scope
 

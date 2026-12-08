@@ -57,12 +57,10 @@ forgot/reset password, email verification, two-factor challenge, plus profile,
 sessions, devices, and admin query/API layers. It backs the auth store, route
 guards, and the `(auth)` / `(protected)` route groups.
 
-## Planned domains (scaffolds only)
+## Planned domains
 
-`notification`, `payment`, `message`, `audit`, `analytic` exist as empty
-feature folders (`api/ components/ pages/ queries/ types/` with `.gitkeep`) and
-placeholder `(protected)` screens (`messages`, `notifications`, `users`). They are
-**not implemented** — build them like identity when scoped.
+`notification`, `payment`, `message`, `audit`, `analytic` are built after identity, each as a
+feature folder (`api/ components/ pages/ queries/ types/`) with its `(protected)` screen.
 
 ## Key constraints
 

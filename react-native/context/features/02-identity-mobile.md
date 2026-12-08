@@ -5,19 +5,14 @@
 - Depends on: FEAT-01 (scaffold: API client, secure storage, providers, route groups, theme, i18n)
 - App: `react-native`
 
-> Source of truth for the **mobile identity layer**: the full auth screen surface, session +
-> token handling via `expo-secure-store`, the auth store + route guards, and the
-> profile/settings/admin data layers. It wires `features/identity/*` to the backend identity
-> API; it builds no backend. **The only fully-built feature in the template** — the auth flow
-> screens are real; settings and admin screens are still placeholders consuming an
-> already-wired query/api layer (see "Built vs to-build" below).
+> Build it with "build FEAT-02"; `/review 02` records what works.
 
 ## Goal
 
 Make sign-in / sign-up and the auth surface work end-to-end against the backend `/api/v1`
 identity API on device: token persistence in secure storage with rehydration on launch,
-guarded route groups, email verification, password reset, and a 2FA challenge — then build
-out the profile/settings and admin screens on top of the data layers that already ship.
+guarded route groups, email verification, password reset, a 2FA challenge, and the
+profile/settings and admin screens.
 
 ## Capabilities
 
@@ -76,7 +71,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `e
 
 ### Scope
 
-#### Built today (real screens + flows)
+#### Auth screens and flows
 
 - **Auth screens** (`(auth)` group → `features/identity/pages/*` rendered inside `auth-layout`):
   - `sign-in-page` / `sign-in-form` — identifier (email/phone) + password, `remember_me`,
@@ -104,8 +99,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `e
 - **Validators** (`validators/auth.validator.ts`, Zod) — sign-in/up, forgot/reset, two-factor,
   update-profile, change-password, 2FA-enable code; server field errors (`error.fields`) map
   onto inputs.
-- **Data layers already wired** (consumed by the built screens above, and by the
-  to-build screens below):
+- **Data layers** (consumed by every screen in this feature):
   - `queries/auth.queries.ts` — `useMe`, `useSignIn`, `useSignUp`, `useSignOut`,
     `useVerifyTwoFactor`, `useForgotPassword`, `useResetPassword`, `useVerifyEmail`.
   - `queries/settings.queries.ts` — `useUpdateProfile`, `useChangePassword`, `useSessions`,
@@ -115,15 +109,15 @@ Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `e
     `useToggleUserStatus`, `useAssignRole`, `useDeleteUser`.
   - `api/{auth,profile,session,twofa,admin}.api.ts` thin wrappers over the typed client.
 
-#### To build on top (screens for the already-wired data layers)
+#### Settings and admin screens
 
-- **Settings screen** (`(protected)/settings` — currently a `ComingSoon` placeholder) →
-  new `features/identity/pages/settings-page` + components: profile edit (`useUpdateProfile`),
+- **Settings screen** (`(protected)/settings`) →
+  `features/identity/pages/settings-page` + components: profile edit (`useUpdateProfile`),
   password change (`useChangePassword`), 2FA setup/enable/disable (`useTwoFaStatus` →
   `useSetupTwoFa` (QR) → `useEnableTwoFa` (backup codes) → `useDisableTwoFa`), active-session
   list + revoke / revoke-all (`useSessions` / `useRevokeSession` / `useRevokeAllSessions`).
-- **Admin users screen** (`(protected)/users` — currently a `ComingSoon` placeholder) →
-  new `features/identity/pages/users-page` + components: paginated user list (`useAdminUsers`),
+- **Admin users screen** (`(protected)/users`) →
+  `features/identity/pages/users-page` + components: paginated user list (`useAdminUsers`),
   toggle-active (`useToggleUserStatus`), role assignment (`useRoles` + `useAssignRole`),
   delete (`useDeleteUser`). Gate the tab/screen on `PublicUser.role === 'admin'`.
 - Out of scope: refresh-token auto-rotation interceptor on `401` (the plumbing exists; the

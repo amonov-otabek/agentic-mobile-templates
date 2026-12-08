@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
 - App: `react-native`
 
-> Source of truth for the authenticated **audit** screen: a filterable audit-log viewer and
-> a security-alerts list with resolve actions. Consumes the backend `audit` domain.
-> **Scaffold today** — `features/audit/*` holds only `.gitkeep` placeholders; build it like
-> identity when scoped.
+> Build it with "build FEAT-04"; `/review 04` records what works.
 
 ## Goal
 
@@ -50,11 +47,6 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
   `shared/hooks/useToast`; `Icons`; `(protected)` tab group.
 
 ## Notes
-
-### Current state (scaffold)
-
-`features/audit/{api,components,pages,queries,types}/` contain `.gitkeep` only. There is no
-audit tab screen yet. This spec is the build-out plan.
 
 ### Scope
 

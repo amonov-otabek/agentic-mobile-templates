@@ -5,11 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
 - App: `react-native`
 
-> Source of truth for the authenticated **notifications** screen: an in-app feed with unread
-> tracking + mark-read actions, a delivery-preferences form, and device push registration.
-> Consumes the backend `notification` domain. **Scaffold today** — `features/notification/*`
-> holds only `.gitkeep` placeholders and `(protected)/notifications.tsx` is a `ComingSoon`
-> placeholder; build it like identity when scoped.
+> Build it with "build FEAT-06"; `/review 06` records what works.
 
 ## Goal
 
@@ -61,14 +57,9 @@ Base `/api/v1/notifications`, envelope `{ success, data, meta? }`.
 
 ## Notes
 
-### Current state (scaffold)
-
-`features/notification/{api,components,pages,queries,types}/` contain `.gitkeep` only; the
-`notifications` tab screen renders `<ComingSoon>`. This spec is the build-out plan.
-
 ### Scope
 
-- **Notifications screen** — replace the `ComingSoon` placeholder at
+- **Notifications screen** — at
   `(protected)/notifications.tsx` with a thin route that renders
   `features/notification/pages/notifications-page` (feed + preferences sections).
 - **Notification feed** (`components/notification-list`) — paginated `FlatList` with an

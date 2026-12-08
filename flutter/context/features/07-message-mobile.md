@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded shell screen)
 - App: `flutter`
 
-> Source of truth for the authenticated **messages** screen: compose an outbound message
-> (email/sms channel) and browse the message list with delivery status. Consumes the backend
-> `message` domain (async delivery). TO-BUILD on an empty project — `lib/features/message/` does
-> not exist yet; this spec is the build-out plan, built like identity (FEAT-02) when scoped.
+> Build it with "build FEAT-07"; `/review 07` records what works.
 
 ## Goal
 
@@ -50,11 +47,6 @@ Base `/api/v1/messages`, envelope `{ success, data, meta? }`.
   (loading/empty/`Failure`+retry), `SnackBar` feedback; the protected `ShellRoute` tab group.
 
 ## Notes
-
-### Current state (to build)
-
-There is no messages screen and no `lib/features/message/` tree yet. The protected shell reserves
-a messages tab (FEAT-01); this feature fills it and adds the `data`/`domain`/`presentation` layers.
 
 ### Scope
 

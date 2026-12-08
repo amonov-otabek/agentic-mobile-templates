@@ -5,10 +5,7 @@
 - Depends on: none
 - App: `react-native`
 
-> Source of truth for the **mobile foundation** of this Expo + React Native app. It stands
-> up the runnable shell — stack, env, typed envelope/JWT API client, secure-store token
-> plumbing, providers, file-based navigation, theming, and i18n — and writes **no auth or
-> business logic**. The identity feature lands in FEAT-02.
+> Build it with "build FEAT-01"; `/review 01` records what works.
 
 ## Goal
 

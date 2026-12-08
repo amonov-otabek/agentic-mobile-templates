@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — this is a guarded tab screen)
 - App: `react-native`
 
-> Source of truth for the authenticated **analytics** screen: headline stat cards plus a
-> paginated event list (with an optional chart). Consumes the backend `analytic` domain.
-> **Scaffold today** — `features/analytic/*` holds only `.gitkeep` placeholders; build it
-> like identity when scoped.
+> Build it with "build FEAT-03"; `/review 03` records what works.
 
 ## Goal
 
@@ -49,12 +46,6 @@ Base `/api/v1/analytics`, envelope `{ success, data, meta? }`.
   approval); `(protected)` tab group.
 
 ## Notes
-
-### Current state (scaffold)
-
-`features/analytic/{api,components,pages,queries,types}/` contain `.gitkeep` only. There is
-no analytics tab screen yet (the tab set is dashboard/messages/users/notifications/settings).
-This spec is the build-out plan.
 
 ### Scope
 

@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — this is a guarded shell screen)
 - App: `flutter`
 
-> Source of truth for the authenticated **analytics** screen: headline stat cards plus a
-> paginated event list (with an optional chart). Consumes the backend `analytic` domain.
-> TO-BUILD on an empty project — `lib/features/analytic/` does not exist yet; this spec is the
-> build-out plan, built like identity (FEAT-02) when scoped.
+> Build it with "build FEAT-03"; `/review 03` records what works.
 
 ## Goal
 
@@ -52,12 +49,6 @@ Base `/api/v1/analytics`, envelope `{ success, data, meta? }`.
   dep (pending); the protected `ShellRoute` tab group.
 
 ## Notes
-
-### Current state (to build)
-
-There is no analytics screen and no `lib/features/analytic/` tree yet. The protected shell
-hosts dashboard / messages / notifications / settings tabs (FEAT-01); this feature adds the
-analytics screen and its `data`/`domain`/`presentation` layers.
 
 ### Scope
 

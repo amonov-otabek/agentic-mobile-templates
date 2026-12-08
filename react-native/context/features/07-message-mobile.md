@@ -5,11 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
 - App: `react-native`
 
-> Source of truth for the authenticated **messages** screen: compose an outbound message
-> (email/sms channel) and browse the message list with delivery status. Consumes the backend
-> `message` domain (async delivery). **Scaffold today** — `features/message/*` holds only
-> `.gitkeep` placeholders and `(protected)/messages.tsx` is a `ComingSoon` placeholder; build
-> it like identity when scoped.
+> Build it with "build FEAT-07"; `/review 07` records what works.
 
 ## Goal
 
@@ -53,14 +49,9 @@ Base `/api/v1/messages`, envelope `{ success, data, meta? }`.
 
 ## Notes
 
-### Current state (scaffold)
-
-`features/message/{api,components,pages,queries,types}/` contain `.gitkeep` only; the
-`messages` tab screen renders `<ComingSoon>`. This spec is the build-out plan.
-
 ### Scope
 
-- **Messages screen** — replace the `ComingSoon` placeholder at `(protected)/messages.tsx`
+- **Messages screen** — at `(protected)/messages.tsx`
   with a thin route that renders `features/message/pages/messages-page` (compose form +
   message list sections).
 - **Compose form** (`components/message-compose-form`) — Zod-validated

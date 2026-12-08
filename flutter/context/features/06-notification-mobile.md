@@ -5,11 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded shell screen)
 - App: `flutter`
 
-> Source of truth for the authenticated **notifications** screen: an in-app feed with unread
-> tracking + mark-read actions, a delivery-preferences form, and device push registration.
-> Consumes the backend `notification` domain. TO-BUILD on an empty project —
-> `lib/features/notification/` does not exist yet; this spec is the build-out plan, built like
-> identity (FEAT-02) when scoped.
+> Build it with "build FEAT-06"; `/review 06` records what works.
 
 ## Goal
 
@@ -60,12 +56,6 @@ Base `/api/v1/notifications`, envelope `{ success, data, meta? }`.
   (loading/empty/`Failure`+retry), `SnackBar` feedback; the protected `ShellRoute` tab group.
 
 ## Notes
-
-### Current state (to build)
-
-There is no notifications screen and no `lib/features/notification/` tree yet. The protected shell
-reserves a notifications tab (FEAT-01); this feature fills it and adds the `data`/`domain`/
-`presentation` layers.
 
 ### Scope
 

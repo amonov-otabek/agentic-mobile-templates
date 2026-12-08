@@ -5,12 +5,7 @@
 - Depends on: none
 - App: `flutter`
 
-> Source of truth for the **mobile foundation** of this Flutter + Dart 3 app. It stands up
-> the runnable shell — stack, env/config, typed envelope/JWT API client, secure-store token
-> plumbing with a refresh interceptor, `go_router` shell with an auth redirect guard, Material 3
-> theme/tokens, i18n, and the `ProviderScope` — and writes **no auth or business logic**.
-> This is a TO-BUILD spec on a currently empty project (no Dart code exists yet). The identity
-> feature lands in FEAT-02.
+> Build it with "build FEAT-01"; `/review 01` records what works.
 
 ## Goal
 
@@ -72,7 +67,7 @@ localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope
 
 ### Scope
 
-#### Planned structure (to build)
+#### Structure
 
 - **Stack & tooling** — Flutter (stable), Dart 3 (records, patterns, sound null safety),
   Material 3 (`useMaterial3: true`), `flutter_riverpod` + `riverpod_generator`, `go_router`,

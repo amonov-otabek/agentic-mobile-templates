@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
 - App: `react-native`
 
-> Source of truth for the authenticated **payments** screen: a payments list with create +
-> refund, and an invoices list with a pay action. Consumes the backend `payment` domain.
-> **Scaffold today** — `features/payment/*` holds only `.gitkeep` placeholders; build it like
-> identity when scoped.
+> Build it with "build FEAT-05"; `/review 05` records what works.
 
 ## Goal
 
@@ -54,11 +51,6 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
   tab group.
 
 ## Notes
-
-### Current state (scaffold)
-
-`features/payment/{api,components,pages,queries,types}/` contain `.gitkeep` only. There is no
-payments tab screen yet. This spec is the build-out plan.
 
 ### Scope
 

@@ -5,11 +5,7 @@
 - Depends on: FEAT-01 (scaffold: dio/retrofit API client, secure `TokenStore`, ProviderScope, go_router shell + redirect guard, theme, i18n)
 - App: `flutter`
 
-> Source of truth for the **mobile identity layer**: the full auth screen surface, session +
-> token handling via `flutter_secure_storage`, the auth-state notifier that drives the
-> `go_router` redirect, and the profile/settings/admin data + screens. It wires
-> `lib/features/identity/*` to the backend identity API; it builds no backend. TO-BUILD on an
-> empty project — every screen and layer below is planned, not yet written.
+> Build it with "build FEAT-02"; `/review 02` records what works.
 
 ## Goal
 

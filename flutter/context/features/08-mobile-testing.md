@@ -5,10 +5,7 @@
 - Depends on: FEAT-01, FEAT-02, FEAT-03, FEAT-04, FEAT-05, FEAT-06, FEAT-07
 - App: `flutter`
 
-> Source of truth for the **test harness**: `flutter_test` for unit + widget tests (with mocked
-> repositories and overridden Riverpod providers via `mocktail`), and `integration_test` for
-> device-level e2e of critical flows. This spec reflects the CURRENT state honestly and defines the
-> harness to add. TO-BUILD on an empty project — nothing is wired yet.
+> Build it with "build FEAT-08"; `/review 08` records what works.
 
 ## Goal
 
@@ -20,10 +17,10 @@ auth path — wired to the commands recorded in `context/architecture.md`.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] Test layout matches `context/architecture.md` → Test structure: every existing test is moved to its mirrored path and renamed to the stack suffix; nothing test-related remains under the source root; runner config (globs, setup file, e2e dir, coverage root) points at the test folder; the collected-test count is not lower after the move.
+- [ ] Test layout matches `context/architecture.md` → Test structure: every spec sits at its mirrored path with the stack suffix; nothing test-related lives under the source root; runner config (globs, setup file, e2e dir, coverage root) points at the test folder.
 - [ ] `flutter_test` + `mocktail` + `integration_test` added as dev deps; `test/` mirrors `lib/` and
       `integration_test/` exists; `flutter test` and `flutter test integration_test` run (commands
-      already recorded in `context/architecture.md`).
+      in `context/architecture.md`).
 - [ ] `test/helpers.dart` `pumpWithProviders` mounts a widget in `ProviderScope` (overrides) + `MaterialApp`
       (theme + localization) and resets token + auth state between tests; no real plugin I/O in unit/
       widget tests.
@@ -51,20 +48,9 @@ auth path — wired to the commands recorded in `context/architecture.md`.
 
 ## Notes
 
-### Current state (nothing wired)
-
-- **No tests exist.** The project is empty (no Dart code, no `test/` or `integration_test/`
-  directory). `context/architecture.md` already names the intended commands (`flutter test`,
-  `flutter test integration_test`) and the green-build gate (`flutter analyze` + `flutter test`);
-  this feature makes them real.
-- The quality gates available today are only `flutter analyze` and
-  `dart format --output=none --set-exit-if-changed .`.
-- FEAT-01–07 ship their own tests as each is built; FEAT-08 establishes the shared harness,
-  helpers, and the e2e suite, and backfills coverage where features landed without it.
-
 ### Test layout (HARD)
 
-All tests in this feature follow `context/architecture.md` → **Test structure**: `test/` — `main_test.dart`, `app_test.dart`, `flutter_test_config.dart`, `helpers.dart`, folders mirroring `lib/` (`*_test.dart`); e2e in `integration_test/`. Any path elsewhere in this spec that sits outside that layout (`src/**/tests/`, `src/test/`, a root `tests/` or `e2e/`, `*.test.*`, `conftest.py`) describes the current/legacy suite — it is migrated by this feature, never extended.
+All tests in this feature follow `context/architecture.md` → **Test structure**: `test/` — `main_test.dart`, `app_test.dart`, `flutter_test_config.dart`, `helpers.dart`, folders mirroring `lib/` (`*_test.dart`); e2e in `integration_test/`.
 
 ### Scope
 

@@ -5,10 +5,7 @@
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded shell screen)
 - App: `flutter`
 
-> Source of truth for the authenticated **audit** screen: a filterable audit-log viewer and a
-> security-alerts list with resolve actions. Consumes the backend `audit` domain. TO-BUILD on an
-> empty project — `lib/features/audit/` does not exist yet; this spec is the build-out plan, built
-> like identity (FEAT-02) when scoped.
+> Build it with "build FEAT-04"; `/review 04` records what works.
 
 ## Goal
 
@@ -50,11 +47,6 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
   `SnackBar` feedback; the protected `ShellRoute` tab group.
 
 ## Notes
-
-### Current state (to build)
-
-There is no audit screen and no `lib/features/audit/` tree yet. This feature adds the audit
-screen and its `data`/`domain`/`presentation` layers.
 
 ### Scope
 
