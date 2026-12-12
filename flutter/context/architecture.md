@@ -41,7 +41,7 @@ generated, not hand-edited.
 | E2E / integration | `flutter test integration_test` |
 | Build APK (release) | `flutter build apk --release --dart-define-from-file=env/prod.json` |
 | Build iOS (release) | `flutter build ipa --release --dart-define-from-file=env/prod.json` |
-| Design lint (UI gate 8) | `python3 .claude/skills/design-check/scripts/design_lint.py` (changed files; `--all` for every UI file) |
+| Design lint (UI gate 8) | `python3 .claude/skills/feature-build/scripts/design_lint.py` (changed files; `--all` for every UI file) |
 
 Build, `/review` and `/solve` run exactly these — keep them accurate. `flutter analyze` +
 `flutter test` are the green-build gate.
