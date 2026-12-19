@@ -3,7 +3,7 @@
 - Feature ID: FEAT-02
 - Status: todo
 - Depends on: FEAT-01 (scaffold: dio/retrofit API client, secure `TokenStore`, ProviderScope, go_router shell + redirect guard, theme, i18n)
-- App: `flutter`
+- App: `dart-flutter`
 - Prototype: pending
 
 > Build it with "build FEAT-02"; `/review 02` records what works.

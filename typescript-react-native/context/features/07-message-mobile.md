@@ -3,7 +3,7 @@
 - Feature ID: FEAT-07
 - Status: todo
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — guarded tab screen)
-- App: `react-native`
+- App: `typescript-react-native`
 - Prototype: pending
 
 > Build it with "build FEAT-07"; `/review 07` records what works.

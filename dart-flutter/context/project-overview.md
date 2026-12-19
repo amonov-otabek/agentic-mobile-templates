@@ -3,7 +3,7 @@
 A concise, high-level summary of this project. Every agent reads this before any
 feature work. This is the **planned foundation for a currently empty project** —
 no Flutter code exists yet; this document defines the canonical stack and shape we
-are building toward. Sibling to the `react-native` mobile template; both consume
+are building toward. Sibling to the `typescript-react-native` mobile template; both consume
 the same backend API.
 
 ## What we are building

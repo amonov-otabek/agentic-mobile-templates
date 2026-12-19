@@ -3,7 +3,7 @@
 - Feature ID: FEAT-01
 - Status: todo
 - Depends on: none
-- App: `flutter`
+- App: `dart-flutter`
 - Prototype: pending
 
 > Build it with "build FEAT-01"; `/review 01` records what works.

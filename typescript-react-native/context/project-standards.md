@@ -1,6 +1,6 @@
 # Project Standards
 
-Implementation rules for all code. Derived from the `react-native` (Expo) reference.
+Implementation rules for all code. Derived from the `typescript-react-native` (Expo) reference.
 Mobile client project — pair with `context/ui-rules.md` + `context/ui-context.md` for UI
 work and `context/api-context.md` for the consumed backend. Treat as locked.
 

@@ -1,7 +1,7 @@
 # Architecture Context
 
 HARD CONTRACT: file placement, stack choices, and boundary rules here are
-non-negotiable for agents — the gates reject violations. Derived from the `react-native`
+non-negotiable for agents — the gates reject violations. Derived from the `typescript-react-native`
 (Expo) reference template; keep it locked.
 
 ## Stack

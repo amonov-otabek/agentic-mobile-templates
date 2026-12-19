@@ -1,7 +1,7 @@
 # Project Overview
 
 A concise, high-level summary of this project. Every agent reads this before any
-feature work. Derived from the `react-native` (Expo) mobile template.
+feature work. Derived from the `typescript-react-native` (Expo) mobile template.
 
 ## What we are building
 

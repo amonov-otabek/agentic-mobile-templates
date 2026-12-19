@@ -3,7 +3,7 @@
 - Feature ID: FEAT-03
 - Status: todo
 - Depends on: FEAT-01 (scaffold), FEAT-02 (auth — this is a guarded shell screen)
-- App: `flutter`
+- App: `dart-flutter`
 - Prototype: pending
 
 > Build it with "build FEAT-03"; `/review 03` records what works.

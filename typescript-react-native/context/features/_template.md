@@ -6,7 +6,7 @@
 - Feature ID: FEAT-NN
 - Status: todo
 - Depends on: FEAT-MM | none
-- App: `flutter`
+- App: `typescript-react-native`
 - Prototype: pending
 - Out of scope: anything ambiguous you explicitly do NOT want built (and which feature owns it)
 
