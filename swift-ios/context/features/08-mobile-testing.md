@@ -10,16 +10,18 @@
 
 ## Goal
 
-A working test suite for the iOS app: Swift Testing (`@Test`, `#expect`) for unit and
-view-model tests (fake repositories injected through initializers), plus an XCUITest e2e flow
-for the critical auth path — wired to the commands recorded in `context/architecture.md`.
+Complete the test suite for the iOS app. The harness (the two test targets, `Setup.swift`,
+`Helpers.swift`, `MainSpec.swift`, `AppSpec.swift`, `e2e/LaunchSpec.swift`) ships with FEAT-01
+and every feature ships its own Swift Testing specs; this feature closes the coverage gaps
+across FEAT-01–07 and adds the XCUITest e2e flows for the critical auth path — wired to the
+commands recorded in `context/architecture.md`.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] Test layout matches `context/architecture.md` → Test structure: every spec sits at its mirrored path with the stack suffix; nothing test-related lives under the source root; runner config (globs, setup file, e2e dir, coverage root) points at the test folder.
-- [ ] `project.yml` declares the `<App>Tests` unit-test target (`test`, `excludes: ["e2e/**"]`) and
+- [ ] The FEAT-01 harness is intact: `project.yml` declares the `<App>Tests` unit-test target (`test`, `excludes: ["e2e/**"]`) and
       the `<App>UITests` UI-test target (`test/e2e`); `test/` mirrors `App/`; both
       `xcodebuild test … -only-testing:` commands run (commands in `context/architecture.md`).
 - [ ] `test/Setup.swift` provides the self-contained environment (fake `AppConfig`, in-memory
@@ -39,8 +41,9 @@ for the critical auth path — wired to the commands recorded in `context/archit
 
 ### Consumed API
 
-- None live. Unit tests fake repositories or stub the network layer with `URLProtocol`; e2e points
-  `API_BASE_URL` at a local mock returning the `{ success, data, meta? }` envelope.
+- None live. Unit tests fake repositories or stub the network layer with `URLProtocol`; e2e
+  launches the Debug app with `-uiTestStubs`, which serves the `{ success, data, meta? }`
+  envelope in-process — no local server.
 
 ### UI / components used
 
@@ -56,7 +59,7 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 
 ### Scope
 
-#### Unit / view-model harness (to add)
+#### Unit / view-model harness (shipped by FEAT-01 — verify, extend, never duplicate)
 
 - `project.yml`: the `<App>Tests` target (`bundle.unit-test`, hosted by the app, sources `test`
   with `excludes: ["e2e/**"]`) and the `<App>UITests` target (`bundle.ui-testing`, sources
@@ -100,10 +103,14 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
   - unauthenticated launch → the auth gate shows sign-in.
   - launching with another language (`-AppleLanguages` launch argument) shows that language;
     appearance follows the system.
-- The backend is mocked/stubbed: the test passes `API_BASE_URL` in `launchEnvironment`, pointed
-  at a local mock server returning the `{ success, data, meta? }` envelope (the override is read
-  in Debug builds only) — assert on rendered envelope-shaped data, never on backend internals.
-  Which mock server is used is a developer decision.
+- The backend is mocked/stubbed in-process: every flow launches with the `-uiTestStubs
+  -resetState` launch arguments, so the Debug app installs FEAT-01's
+  `Core/Network/DebugStubProtocol` (a `URLProtocol` serving fixture `{ success, data, meta? }`
+  envelopes, compiled only under `#if DEBUG`) and starts from an empty Keychain. A local HTTP
+  mock server is not used: ATS blocks plain `http://localhost` and the kit allows no ATS
+  exception. `DebugStubProtocol` is the one documented piece of test support under `App/`.
+  Default, changeable at `/setup` to a local HTTPS mock server. Assert on rendered
+  envelope-shaped data, never on backend internals.
 
 #### Out of scope (by design)
 

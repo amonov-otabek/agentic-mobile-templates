@@ -13,7 +13,7 @@ non-negotiable for agents — the gates reject violations. Derived from the `typ
 | Language | TypeScript 6 — `strict: true`, `expo/tsconfig.base` | all source |
 | Navigation | Expo Router 56 (file-based, `typedRoutes`) | routing + deep links |
 | Server state | TanStack Query 5 | data fetching, cache |
-| Client state | Zustand 5 (+ `createSelectors` helper) | auth + UI state |
+| Client state | Zustand 5 (+ `createSelectors` helper) | session + UI state |
 | Styling | NativeWind 5 (Tailwind v4 tokens) + `class-variance-authority` | tokens-only styling |
 | HTTP | typed `fetch` client (`shared/libs/api.ts`) over the response envelope | API access |
 | Secure storage | `expo-secure-store` (Keychain / Keystore); `localStorage` on web | token persistence |
@@ -23,6 +23,7 @@ non-negotiable for agents — the gates reject violations. Derived from the `typ
 | Images | `expo-image` | image rendering |
 | Gestures / animation | `react-native-gesture-handler`, `react-native-reanimated` 4, `react-native-worklets` | interaction |
 | Quality | ESLint (`eslint-config-expo`) + Prettier, Husky + lint-staged | lint / format / hooks |
+| Testing | `jest-expo` + React Native Testing Library (built-in matchers) for unit/component specs; Maestro for e2e — wired by FEAT-01 | tests |
 
 Package manager: a `pnpm-lock.yaml` is present (pnpm is canonical for this template).
 React Compiler is enabled (`experiments.reactCompiler`) — do not hand-add `useMemo`/
@@ -40,10 +41,14 @@ React Compiler is enabled (`experiments.reactCompiler`) — do not hand-add `use
 | Typecheck | `pnpm exec tsc --noEmit` |
 | Format | `pnpm format` (`prettier --write`) |
 | Format check | `pnpm format:check` |
+| Unit + component tests | `pnpm test` (`jest`; one feature: `pnpm test -- test/features/identity`) |
+| Coverage | `pnpm test:coverage` |
+| E2E | `maestro test test/e2e` (a simulator / emulator with a dev build running) |
 | Design lint (UI gate 8) | `python3 .claude/skills/feature-build/scripts/design_lint.py` (changed files; `--all` for every UI file) |
 
-Build, `/review` and `/solve` run exactly these — keep them accurate. There is no test runner wired
-yet; add one (and the command here) when tests are introduced.
+Build, `/review` and `/solve` run exactly these — keep them accurate. `pnpm lint` +
+`pnpm exec tsc --noEmit` + `pnpm test` are the green-build gate; the runner is wired by FEAT-01,
+so every feature ships its specs with its code.
 
 ## Folder structure
 
@@ -59,19 +64,20 @@ src/
 │   ├── index.tsx              ← entry redirect (authed → dashboard / guest → home)
 │   ├── (public)/              ← unauthenticated marketing/home group
 │   ├── (auth)/                ← sign-in/up, forgot/reset, verify-email, two-factor (guarded: redirect if authed)
-│   └── (protected)/           ← Tabs navigator (guarded: redirect to /sign-in if not authed)
-├── layout/                    ← shared screen shells (auth-layout, coming-soon)
+│   └── (protected)/           ← Tabs navigator, five tabs: dashboard, messages, notifications, settings, more (guarded: redirect to /sign-in if anonymous)
+├── layout/                    ← shared screen shells (AuthLayout, ComingSoon, MoreMenu)
 ├── features/<name>/           ← one folder per domain feature (see Feature shape)
 └── shared/
     ├── components/
-    │   ├── ui/                ← primitives: button, input, field, label, card, text, checkbox, toaster
-    │   ├── provider/          ← Providers, query-provider, i18n-provider
-    │   └── widgets/           ← icons (lucide map), locale-switch
+    │   ├── ui/                ← primitives: Button, Input, Field, Label, Card, Text, Checkbox, Toaster
+    │   ├── provider/          ← Providers, QueryProvider, I18nProvider, SessionProvider
+    │   └── widgets/           ← Icons (lucide map), LocaleSwitch
     ├── hooks/                 ← cross-feature hooks (useToast)
     ├── i18n/                  ← index, detector, routing, messages/{en,ru,uz}.json
-    └── libs/                  ← api (typed client), storage (secure), store (zustand), utils (cn), validators
+    └── libs/                  ← api (typed client + single-flight refresh), storage (secure), session (zustand session store), store (createSelectors), utils (cn), validators
 
 test/                          ← mirrors src/ (see Test structure)
+jest.config.js                 ← jest-expo preset, roots: test/, setup file test/setup.ts
 app.json                       ← Expo config (plugins, scheme, icons, experiments)
 metro.config.js                ← NativeWind metro (hexColors: oklch → hex at build)
 .env.example                   ← EXPO_PUBLIC_API_URL
@@ -83,7 +89,7 @@ metro.config.js                ← NativeWind metro (hexColors: oklch → hex at
 api/          ← thin functions calling the typed api client (one file per resource)
 queries/      ← TanStack Query hooks (useX query/mutation) — the screen-facing data API
 services/     ← orchestration / side effects (token persistence, multi-step flows)
-store/        ← zustand store(s) for feature client state (optional)
+store/        ← zustand store(s) for feature client state (optional; the session lives in shared/libs/session.ts, not here)
 validators/   ← Zod schemas, one per input surface
 types/        ← TS interfaces mirroring backend contracts
 components/    ← feature components (forms, views) — render + local interaction
@@ -114,7 +120,7 @@ Source → spec mapping:
 
 ```
 src/app/_layout.tsx                               → test/main.spec.tsx (root providers)
-src/features/auth/validators/signIn.ts            → test/features/auth/validators/signIn.spec.ts
+src/features/identity/validators/signIn.ts        → test/features/identity/validators/signIn.spec.ts
 src/shared/libs/storage.ts                        → test/shared/libs/storage.spec.ts
 ```
 
@@ -125,7 +131,7 @@ src/shared/libs/storage.ts                        → test/shared/libs/storage.s
 5. **No catch-all spec.** Logic shared across the app is tested at the mirrored path of the file that owns it — never in a "global" / "misc" / "utils" spec.
 6. **Specs import only source code and the helpers file** — never another spec, never a fixture defined inside another spec.
 7. **End-to-end tests** live only in `test/e2e/`, named `<flow>.e2e-spec.ts` (or Maestro flows `<flow>.e2e.yaml` if Maestro is chosen). Unit/integration specs never go there; the e2e folder may hold one `helpers` file of its own (route/bridge mocks, launch fixtures).
-8. **Runner config follows the folder.** No test runner is wired yet. When one is added (`jest-expo` + React Native Testing Library): `roots: ['<rootDir>/test']`, match `*.spec.{ts,tsx}` excluding `test/e2e/`, `setupFiles: ['<rootDir>/test/setup.ts']`, coverage measures `src/`; then add the commands to the table above. If the config disagrees with this section, fix the config in the same change.
+8. **Runner config follows the folder.** `jest.config.js` (`jest-expo` + React Native Testing Library, wired by FEAT-01): `roots: ['<rootDir>/test']`, match `*.spec.{ts,tsx}` excluding `test/e2e/`, `setupFilesAfterEnv: ['<rootDir>/test/setup.ts']`, coverage measures `src/`; the commands are in the table above. If the config disagrees with this section, fix the config in the same change.
 9. **Same tree in every template.** The root file names (`main`, `app`, `setup`, `helpers`, `e2e/`) are identical across all stacks, so a developer moving between a TS and a Python API finds the same layout. A change to this rule is applied to every template at once.
 10. **Legacy layout is drift, not precedent.** If existing code or a feature spec places tests elsewhere (e.g. a module's own `tests/` folder or `*.test.ts` files), new and modified tests still follow this section; moving the old ones is its own change — surface the drift to the developer, never silently mass-move files.
 
@@ -143,7 +149,9 @@ src/shared/libs/storage.ts                        → test/shared/libs/storage.s
    NativeWind classes (`bg-primary`, `text-muted-foreground`, `rounded-lg`). No raw
    hex, no inline magic numbers. See `context/ui-context.md`.
 5. **Features do not import each other's internals.** Cross-feature sharing goes
-   through `shared/*`. No reaching into another feature's `api`/`store`/`services`.
+   through `shared/*`. No reaching into another feature's `api`/`store`/`services`. `shared/*`
+   never imports a feature: token refresh lives in `shared/libs/api.ts` and the session store in
+   `shared/libs/session.ts`.
 6. **Immutability everywhere** — never mutate state or props in place; return new
    objects (Zustand `set`, Query cache updates).
 7. **Validate at the boundary** — every form/input parses through a Zod schema
@@ -151,12 +159,25 @@ src/shared/libs/storage.ts                        → test/shared/libs/storage.s
 
 ## Cross-cutting invariants
 
-- **Route guards** read the auth store status (`useAuthStore.use.status()`):
-  `(protected)/_layout` redirects to `/sign-in`, `(auth)/_layout` redirects authed
-  users to `/dashboard`.
-- **Token lifecycle**: `AuthProvider` awaits `loadSession()` (hydrate secure storage)
-  before first paint; the access token is held in memory and attached as
-  `Authorization: Bearer` by the api client.
+- **Session status** (`shared/libs/session.ts`, `useSessionStore.use.status()`) is
+  `restoring | authenticated | anonymous` and starts as `restoring`.
+- **Route guards** read that status: `(protected)/_layout` redirects to `/sign-in` only when
+  `anonymous`, `(auth)/_layout` redirects to `/dashboard` only when `authenticated`, and
+  `index.tsx` routes the same way. While `restoring`, every guard renders the splash /
+  nothing and **never redirects** — otherwise a signed-in user is bounced to `/sign-in` on
+  every cold start.
+- **Token lifecycle**: `SessionProvider` runs `loadSession()` (hydrate secure storage) once at
+  startup and sets the status to `authenticated` or `anonymous` when it settles; the access
+  token is held in memory and attached as `Authorization: Bearer` by the api client.
+- **Refresh**: on a `401` from a request that carried a bearer, `shared/libs/api.ts` runs one
+  single-flight refresh (`POST /auth/refresh` with a bare `fetch`, never through itself), stores
+  the rotated pair and retries the request once; if the stored access token already differs
+  from the one the failed request used, it just retries. A failed refresh clears tokens and sets
+  the status to `anonymous`. A `401` on a request without a bearer (sign-in, sign-up, refresh,
+  2FA verify) never refreshes — it is an `ApiError` shown inline. A `403` is a typed
+  forbidden `ApiError` shown in place: it never clears the session or signs the user out.
+- **Money is never a float** — amounts are integer minor units or a decimal string, per the
+  locked contract; no `number` arithmetic on decimal amounts; formatted with `Intl.NumberFormat`.
 - **Response envelope** (`shared/libs/api.ts`): success `{ success, data, meta? }`,
   failure `{ success: false, error: { code, message, fields? } }` → thrown as
   `ApiError`. See `context/api-context.md`.
@@ -175,7 +196,7 @@ Locked decisions agents must not re-litigate.
 - **File-based routing (Expo Router)** — the `app/` tree IS the navigation; route
   groups `(public)`/`(auth)`/`(protected)` model the auth boundary.
 - **TanStack Query for server state, Zustand for client state** — do not duplicate
-  server data into Zustand; the auth store holds only session status + the user object.
+  server data into Zustand; the session store holds only session status + the user object.
 - **NativeWind tokens over StyleSheet** — styling is utility classes bound to theme
   tokens; `cn()` (clsx + tailwind-merge) composes them.
 - **Typed envelope client** — one `fetch` wrapper owns the success/error envelope and

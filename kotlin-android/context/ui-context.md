@@ -31,13 +31,20 @@ are exposed through the Material 3 `ColorScheme` so composables read
 object AppColors {
     // Brand / accent
     val Accent = Color(0xFF4F46E5) // indigo — the primary role in both schemes
+    val OnAccent = Color(0xFFFFFFFF)
+    val LightAccentContainer = Color(0xFFE0E7FF)
+    val LightOnAccentContainer = Color(0xFF312E81)
+    val DarkAccentContainer = Color(0xFF312E81)
+    val DarkOnAccentContainer = Color(0xFFE0E7FF)
     // Light
     val LightSurface = Color(0xFFFFFFFF)
+    val LightSurfaceRaised = Color(0xFFF3F4F6)
     val LightOnSurface = Color(0xFF111114)
     val LightMuted = Color(0xFF6B7280)
     val LightBorder = Color(0xFFE5E7EB)
     // Dark
     val DarkSurface = Color(0xFF0E0E11)
+    val DarkSurfaceRaised = Color(0xFF17171C)
     val DarkOnSurface = Color(0xFFF3F4F6)
     val DarkMuted = Color(0xFF9CA3AF)
     val DarkBorder = Color(0xFF26262B)
@@ -68,7 +75,11 @@ object AppRadius {
 
 // ui/theme/Type.kt — font family (font files bundled in res/font/)
 object AppFonts {
-    val sans = FontFamily(Font(R.font.inter_regular), Font(R.font.inter_semibold, FontWeight.SemiBold))
+    val sans = FontFamily(
+        Font(R.font.inter_regular),
+        Font(R.font.inter_semibold, FontWeight.SemiBold),
+        Font(R.font.inter_bold, FontWeight.Bold),
+    )
 }
 ```
 
@@ -86,6 +97,26 @@ Composables reference the **semantic** `ColorScheme` role, not the raw token.
 | Borders / dividers | `outlineVariant` |
 | Error states | `error` / `onError` |
 | Success / warning | extend the theme via a `CompositionLocal` (`LocalAppStatusColors` → `AppStatusColors`) using `AppColors.Success` / `AppColors.Warning` |
+
+### ColorScheme role mapping (every role is set — no M3 baseline defaults)
+
+`lightColorScheme(...)` / `darkColorScheme(...)` in `Theme.kt` set **every** role below from an
+`AppColors` token; a role left out falls back to Material's baseline purple and breaks the
+one-accent rule (`NavigationBar` indicator, `Switch`, FAB and chips read the container roles).
+The values are placeholders until `design.md` §1 is decided; the mapping stays.
+
+| ColorScheme role | Light token | Dark token |
+| --- | --- | --- |
+| `primary`, `secondary`, `tertiary` | `Accent` | `Accent` |
+| `onPrimary`, `onSecondary`, `onTertiary` | `OnAccent` | `OnAccent` |
+| `primaryContainer`, `secondaryContainer`, `tertiaryContainer` | `LightAccentContainer` | `DarkAccentContainer` |
+| `onPrimaryContainer`, `onSecondaryContainer`, `onTertiaryContainer` | `LightOnAccentContainer` | `DarkOnAccentContainer` |
+| `background`, `surface`, `surfaceContainerLowest`, `surfaceContainerLow` | `LightSurface` | `DarkSurface` |
+| `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceVariant` | `LightSurfaceRaised` | `DarkSurfaceRaised` |
+| `onBackground`, `onSurface` | `LightOnSurface` | `DarkOnSurface` |
+| `onSurfaceVariant` | `LightMuted` | `DarkMuted` |
+| `outline`, `outlineVariant` | `LightBorder` | `DarkBorder` |
+| `error` / `onError` | `Error` / `OnAccent` | `Error` / `OnAccent` |
 
 Material 3's scheme does not ship success/warning roles — expose them through a
 `CompositionLocal` provided by `AppTheme` so they remain token-driven and theme-aware
@@ -106,7 +137,8 @@ Defined once as a Material 3 `Typography` in `ui/theme/Type.kt`; composables use
 | `labelLarge` | 14 / SemiBold | button labels |
 | `bodySmall` / `labelSmall` | 12 / Normal | captions, metadata, hints |
 
-Font family `Inter` (`AppFonts.sans`) applied across the `Typography` — a placeholder
+Font family `Inter` (`AppFonts.sans`; Regular, SemiBold and Bold files bundled in `res/font/` by
+FEAT-01 — every weight the scale uses, no synthesised bold) applied across the `Typography` — a placeholder
 until `design.md` §1 Fonts is decided.
 
 ## Spacing & layout

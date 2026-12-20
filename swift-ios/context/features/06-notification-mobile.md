@@ -27,6 +27,8 @@ through `@Observable` view models + repositories against the backend notificatio
       optimistic update reverts on error.
 - [ ] Push registration requests permission, obtains the APNs device token, and registers it with
       the backend; permission-denied is handled gracefully (no crash, clear UI state).
+- [ ] Sign-out and a failed refresh delete the device registration on the backend and call
+      `unregisterForRemoteNotifications()`; the token is registered only while authenticated.
 - [ ] Loading, error, and empty states render.
 - [ ] All HTTP flows through the notification repository + typed endpoints; responses typed via
       the `Codable` DTOs / domain models; no `APIClient` in views.
@@ -46,7 +48,8 @@ Base `/api/v1/notifications`, envelope `{ success, data, meta? }`.
 - `PATCH /notifications/:id/read` → `AppNotification`.
 - `PATCH /notifications/read-all` → `{ updated }`.
 - Push token registration endpoint (confirm exact path with the backend, e.g.
-  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`).
+  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`) and its
+  delete counterpart for sign-out (e.g. `DELETE /notifications/devices/:token`).
 
 ### UI / components used
 
@@ -77,8 +80,14 @@ Feature-first layout `App/Features/Notification/{Data,Domain,Presentation}`.
   (`registerForRemoteNotifications()`), and receive the device token in an app delegate attached
   with `@UIApplicationDelegateAdaptor` — Apple frameworks only, no package. The Push
   Notifications capability (the `aps-environment` entitlement, declared in `project.yml`) and
-  the APNs key on the backend require developer approval (note it in the build report); then
-  register the token with the backend; a foreground notification is routed into
+  the APNs key on the backend require developer approval (note it in the build report). Files:
+  `App/AppDelegate.swift` (the delegate) and `App/Resources/<App>.entitlements`
+  (`aps-environment` = `development` for Debug, `production` for Staging and Release, set per
+  configuration in `project.yml`). Then register the hex-encoded token with the backend — only
+  while authenticated, re-sent on each launch; on sign-out and on refresh failure the
+  repository deletes the device registration on the backend (before tokens are cleared) and
+  calls `unregisterForRemoteNotifications()`, so the next user of the device never receives
+  the previous account's pushes; a foreground notification is routed into
   view-model state (never directly into views). Ask for permission from the push toggle, not
   at first launch.
 - **View model** (`Presentation/NotificationViewModel`) — paginated feed state, unread

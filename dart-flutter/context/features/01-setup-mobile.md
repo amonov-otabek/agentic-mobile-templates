@@ -34,18 +34,24 @@ localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope
       ever lands in `shared_preferences`, logs, or source; the API base URL comes from `core/env`
       (`--dart-define`), not source.
 - [ ] The auth interceptor attaches `Authorization: Bearer <token>`, performs single-flight refresh
-      on `401`, retries the original request once, and on refresh failure clears tokens and routes
-      to `/sign-in`.
+      on `401` through `core/network/token_refresher`, retries the original request once, and on
+      refresh failure clears tokens and flips `core/session` so the router shows `/sign-in`; a
+      `401` on a request without a bearer never refreshes.
 - [ ] `intl` loads en/ru/uz from ARB, locale follows the OS with an override via the locale switcher,
       and every visible string resolves through the generated `l10n` lookup.
 - [ ] Light/dark `ThemeData` both ship from `ColorScheme.fromSeed` + tokens; all color/spacing/
       radius/text come from `core/theme` (`tokens.dart`); no inline `Color(0x...)` or magic numbers
       in widgets.
-- [ ] `go_router` mounts the auth flow branch and the protected `ShellRoute` (bottom-nav tabs); the
+- [ ] `go_router` mounts the auth flow branch and the protected `ShellRoute` (a five-item bottom
+      bar: dashboard, messages, notifications, settings, More); the
       top-level `redirect` sends unauthenticated users to `/sign-in` and keeps authed users out of
       the auth flow.
 - [ ] `ProviderScope` wraps the app in `main.dart`; core providers (api client, `TokenStore`, router,
       locale/theme, auth-state) are injected via `ref`, with no global singletons.
+- [ ] The test harness is wired: `mocktail` + `integration_test` dev deps,
+      `test/flutter_test_config.dart`, `test/helpers.dart`, `test/main_test.dart` and
+      `test/app_test.dart`; `flutter test` collects and passes the scaffold tests (envelope parser,
+      `TokenStore`, refresh interceptor, error mapping).
 - [ ] Tokens-only theming, a11y, dart analyze, build, and tests pass.
 
 ## Contract
@@ -96,9 +102,15 @@ localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope
   for non-secret prefs/flags. Tokens never touch prefs, logs, or source.
 - **JWT + refresh interceptor** (`lib/core/network/`) — an auth interceptor attaches
   `Authorization: Bearer <access>` to `/api/v1` calls (except documented public ones), and on a
-  `401` performs a **single-flight** refresh via the refresh token, retries the original request
-  once, and on refresh failure clears `TokenStore` and routes to login (`go_router` redirect).
-  The interceptor owns all token attach/refresh — features never manage tokens by hand.
+  `401` performs a **single-flight** refresh via `core/network/token_refresher` (it owns the
+  `POST /auth/refresh` call on a second bare `dio` without this interceptor, so refresh cannot
+  recurse, and writes the rotated pair to `TokenStore`), retries the original request once, and
+  on refresh failure clears `TokenStore` and flips `core/session` to unauthenticated (the
+  `go_router` redirect then shows `/sign-in`). It never refreshes when the failed request had
+  no `Authorization` header or was already retried; before refreshing it compares the stored
+  access token with the one on the failed request and, if they differ, retries with the stored
+  token. The interceptor owns all token attach/refresh — features never manage tokens by hand,
+  and nothing in `core/` imports a feature.
 - **Error layer** (`lib/core/error/`) — `Failure` sealed/`freezed` types (`ValidationFailure`,
   `AuthFailure`, `ForbiddenFailure`, `NotFoundFailure`, `ConflictFailure`, `ServerFailure`,
   `NetworkFailure`) and the exception → `Failure` mapping (status table from `api-context.md`).
@@ -113,19 +125,33 @@ localizes through `intl` (en/ru/uz) — all wrapped in a Riverpod `ProviderScope
   `Theme.of(context).colorScheme.*` / `textTheme.*` — never restate hex.
 - **Navigation shell** (`lib/core/router/`) — a `go_router` config with: an auth flow branch
   (`/sign-in`, `/sign-up`, `/verify-email`, `/forgot-password`, `/reset-password`,
-  `/two-factor`), a protected `ShellRoute` (or `StatefulShellRoute`) hosting the bottom-nav
-  tabs (dashboard, messages, notifications, settings, plus role-gated admin), and a top-level
+  `/two-factor`), a protected `ShellRoute` (or `StatefulShellRoute`) hosting a five-item bottom
+  bar (dashboard, messages, notifications, settings, More) — Material 3 allows at most five.
+  `more_screen` (`lib/shared/widgets/`) lists every other destination as rows: payments, plus
+  the role-gated analytics, audit and admin users; later features add their row and route
+  there, never a sixth bar item. (Default split — which destinations sit in the bar is
+  changeable at `/setup`, the five-item limit is not.) And a top-level
   `redirect` guard reading auth state: unauthenticated → `/sign-in`, authed-in-auth-flow →
   the shell home. The guard is UX-only; the backend stays the authz source of truth.
 - **Riverpod wiring** (`ProviderScope` in `main.dart`) — core providers exposed (dio/api client,
   `TokenStore`, router, current locale/theme-mode) so features inject via `ref`, never via global
-  singletons. An auth-state provider feeds the router redirect; FEAT-02 fills its logic.
+  singletons. `lib/core/session/` holds the session state (`status: unknown | authenticated |
+  unauthenticated`, `user`) and its provider: it feeds the router redirect (no redirect while
+  `unknown`) and is flipped by the refresh interceptor; FEAT-02 drives it from sign-in /
+  sign-out / hydration.
 - **Shared widget kit** (`lib/shared/widgets/`) — primitives the features compose: a primary/
   secondary `AppButton`, `AppTextField`/`AppField`, `AppCard`, an async-state scaffold
-  (loading skeleton / empty / `Failure` + retry), a locale switcher. Tokens-only, `const`
+  (loading skeleton / empty / `Failure` + retry), a locale switcher, `more_screen`. Tokens-only, `const`
   where possible; shared widgets registered in `context/ui-context.md`.
+- **Test harness** (`test/`, `integration_test/`) — `dev_dependencies`: `flutter_test` (SDK),
+  `mocktail`, `integration_test` (SDK). Files: `test/flutter_test_config.dart` (fake env values,
+  `registerFallbackValue`s, secure-storage and HTTP mocks), `test/helpers.dart`
+  (`pumpWithProviders`, fake `TokenStore`, fixtures), `test/main_test.dart`, `test/app_test.dart`,
+  plus the mirrored tests for what this feature builds (envelope parser, refresh interceptor +
+  `token_refresher`, `TokenStore`, error mapping). From here on every feature ships its own
+  tests with its code; FEAT-08 completes coverage and adds the e2e flows.
 - **Out of scope:** any auth/business logic, real feature data wiring, web/desktop targets,
-  tests (FEAT-08).
+  the e2e flows and cross-feature coverage pass (FEAT-08).
 
 ## Implementation home
 

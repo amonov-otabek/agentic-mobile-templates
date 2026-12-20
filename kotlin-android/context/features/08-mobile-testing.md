@@ -10,18 +10,20 @@
 
 ## Goal
 
-A working test suite for the Android app: JUnit 4 + MockK + Turbine + `kotlinx-coroutines-test`
-for unit specs, Robolectric + Compose UI test for composables on the JVM (fake repositories),
-plus an instrumented Compose UI e2e flow for the critical auth path — wired to the commands
-recorded in `context/architecture.md`.
+Complete the test suite for the Android app. The harness (deps, `Setup.kt`, `Helpers.kt`,
+`MainSpec.kt`, `AppSpec.kt`, the Hilt test runner) ships with FEAT-01 and every feature ships its
+own specs; this feature closes the coverage gaps across FEAT-01–07 and adds the instrumented
+Compose UI e2e flows for the critical auth path — wired to the commands recorded in
+`context/architecture.md`.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] Test layout matches `context/architecture.md` → Test structure: every spec sits at its mirrored path with the stack suffix; nothing test-related lives under the source root; runner config (source sets, setup file, e2e dir, coverage root) points at the test folder.
-- [ ] JUnit 4, MockK, Turbine, `kotlinx-coroutines-test`, Robolectric, Compose UI test and
-      MockWebServer added to the version catalog as test deps; `app/src/test/kotlin/<package>/`
+- [ ] The FEAT-01 harness is intact (JUnit 4, MockK, Turbine, `kotlinx-coroutines-test`,
+      Robolectric, Compose UI test, Hilt testing, MockWebServer + `okhttp-tls` in the version
+      catalog — add here only what is missing); `app/src/test/kotlin/<package>/`
       mirrors `app/src/main/kotlin/<package>/` and `app/src/androidTest/kotlin/<package>/e2e/`
       exists; `./gradlew testDebugUnitTest` and `./gradlew connectedDebugAndroidTest` run (commands
       in `context/architecture.md`).
@@ -43,7 +45,7 @@ recorded in `context/architecture.md`.
 ### Consumed API
 
 - None live. Unit/JVM UI specs fake repositories + the network layer; e2e points the API base URL at
-  a local MockWebServer returning the `{ success, data, meta? }` envelope.
+  a local HTTPS MockWebServer returning the `{ success, data, meta? }` envelope.
 
 ### UI / widgets used
 
@@ -58,13 +60,16 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 
 ### Scope
 
-#### Unit / JVM UI harness (to add)
+#### Unit / JVM UI harness (shipped by FEAT-01 — verify, extend, never duplicate)
 
 - Version catalog + `app/build.gradle.kts`: `testImplementation` JUnit 4, MockK, Turbine,
   `kotlinx-coroutines-test`, Robolectric, Compose UI test (`ui-test-junit4`, with
-  `ui-test-manifest` as `debugImplementation`), MockWebServer; `androidTestImplementation`
-  Compose UI test, the AndroidX test runner, Hilt testing, MockWebServer.
-  `testOptions.unitTests.isIncludeAndroidResources = true` for Robolectric.
+  `ui-test-manifest` as `debugImplementation`), MockWebServer, `hilt-android-testing` (+
+  `kspTest`); `androidTestImplementation` Compose UI test, the AndroidX test runner,
+  `hilt-android-testing` (+ `kspAndroidTest`), MockWebServer, `okhttp-tls`.
+  `testOptions.unitTests.isIncludeAndroidResources = true` for Robolectric;
+  `testInstrumentationRunner` = the Hilt test runner; `MainSpec.kt` / `AppSpec.kt` run with
+  `@Config(application = HiltTestApplication::class)`.
 - `Setup.kt` — a `MainDispatcherRule` (sets `Dispatchers.Main` to a test dispatcher), a fake
   `AppConfig`, an in-memory fake `TokenStore`, and MockWebServer start/stop wiring. No assertions.
 - `Helpers.kt` — a `setAppContent { ... }` helper that wraps a composable under test in
@@ -84,7 +89,7 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
   undecryptable-data behavior (with a fake cipher; the real Keystore path is covered by e2e).
 - `core/error` mapping — `HttpException` / `IOException` / `SerializationException` → the right
   `Failure` variant; `CancellationException` is rethrown.
-- `feature/identity` — the auth repository (token persist/clear, session hydration,
+- `core/session` `SessionState` + `feature/identity` — the auth repository (token persist/clear, session hydration,
   pending-2FA lifecycle, sign-out calling logout then clearing), session state
   transitions (`Unknown → Authenticated/Unauthenticated`) and ViewModel state with Turbine +
   `runTest`; validators (accept/reject cases).
@@ -100,8 +105,12 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
   - unauthenticated launch → the auth gate lands on `SignInRoute`.
   - locale switch persists; theme follows the OS.
 - The backend is mocked/stubbed: the e2e `Helpers.kt` holds the Hilt test runner and a Hilt test
-  module that points the API base URL at a MockWebServer returning the
-  `{ success, data, meta? }` envelope — assert on rendered envelope-shaped data, never on backend
+  module that points the API base URL at an **HTTPS** MockWebServer (`useHttps` with an
+  `okhttp-tls` `HeldCertificate`; the same test module supplies an OkHttp client that trusts
+  it) — cleartext stays disabled, so a plain `http://localhost` server would be blocked.
+  Default, changeable at `/setup` to a debug-only `network_security_config` that permits
+  cleartext for `localhost` / `10.0.2.2` (then add `app/src/debug/` to the folder tree). The
+  server returns the `{ success, data, meta? }` envelope — assert on rendered envelope-shaped data, never on backend
   internals.
 
 #### Out of scope (by design)

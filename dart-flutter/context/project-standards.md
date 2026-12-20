@@ -121,7 +121,9 @@ launch`). `kit_check.py --debt` lists them all.
   source file, never inside a module/feature folder. `setup` keeps the suite
   self-contained: tests run on a clean checkout with no developer `.env`.
 - `flutter_test` for unit (notifiers, repositories, mappers) and widget tests;
-  `mocktail` for mocks; `integration_test` for critical e2e flows.
+  `mocktail` for mocks; `integration_test` for critical e2e flows. The harness (dev deps,
+  `flutter_test_config.dart`, `helpers.dart`, `main_test.dart`, `app_test.dart`) ships with
+  FEAT-01, so every feature writes its tests as it is built.
 - New behavior ships with a happy-path test plus at least one edge/error case
   (e.g. a `Failure` path). Pre-existing tests stay green — a change that breaks them is
   not done.

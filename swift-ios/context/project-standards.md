@@ -49,6 +49,9 @@ launch`). `kit_check.py --debt` lists them all.
 - **No `Any` / `AnyObject`** in app APIs — use precise types, generics, or enums with
   associated values.
 - `swift format` (`.swift-format`) is canonical; run it before committing (CI checks it).
+  `.swiftlint.yml` is kept compatible with it (`trailing_comma: mandatory_comma: true`, same
+  line length) — where the two disagree, the formatter wins and the SwiftLint rule is configured
+  or disabled with a written reason.
 - File naming: PascalCase, one primary type per file, the file named after the type; small
   private helpers and extensions of that type may share the file.
 - Prefer `struct` and `enum`; a `final class` only where identity is needed (view models,
@@ -97,7 +100,10 @@ launch`). `kit_check.py --debt` lists them all.
 - Never surface raw errors, stack traces, or backend internals to the user.
 - No empty `catch`, no `try?` that hides a failure the user should see; expected failures
   (validation, not-found, conflict, offline) are flow, mapped to specific `Failure` cases.
-  `CancellationError` is not a failure — a cancelled task leaves state untouched.
+  `CancellationError` is not a failure — a cancelled task leaves state untouched. Because
+  repositories are `throws(Failure)`, cancellation travels as `Failure.cancelled`
+  (`URLError.cancelled` / `CancellationError` → `.cancelled`); view models ignore `.cancelled`
+  and keep the previous state — it never renders as an error.
 - Log diagnostic context with `os.Logger` (prefixed `[feature/operation]`) — never log
   tokens or PII.
 
@@ -112,10 +118,14 @@ launch`). `kit_check.py --debt` lists them all.
 
 ## Security
 
-- JWTs live only in the Keychain. Never in `UserDefaults`, logs, or
+- JWTs live only in the Keychain (`kSecClassGenericPassword`,
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronizable). Keychain items
+  survive an uninstall, so on the first launch after install (a `UserDefaults` flag is absent)
+  `TokenStore.clear()` runs before hydration. Never in `UserDefaults`, logs, or
   source. No secrets compiled into the binary or committed in an `.xcconfig` — an `.xcconfig`
   holds non-secret config only.
-- App Transport Security stays on: HTTPS only, no `NSAllowsArbitraryLoads`.
+- App Transport Security stays on: HTTPS only, no `NSAllowsArbitraryLoads`, no local-network
+  exception (e2e stubs the network in-process — FEAT-08).
 - Validate/clamp anything used in a request (ids, query params) before sending.
 - Hide sensitive content in the app switcher / screen capture on sensitive screens when scoped.
 
@@ -141,7 +151,9 @@ launch`). `kit_check.py --debt` lists them all.
   self-contained: tests run on a clean checkout with no developer config or secrets.
 - Swift Testing (`@Test`, `#expect`) for unit tests (view models, repositories, mappers);
   hand-written fakes from `test/Helpers.swift` (no mocking library); XCUITest for critical
-  e2e flows.
+  e2e flows. The harness (`project.yml` test targets, `Setup.swift`, `Helpers.swift`,
+  `MainSpec.swift`, `AppSpec.swift`) ships with FEAT-01, so every feature writes its specs as
+  it is built.
 - New behavior ships with a happy-path test plus at least one edge/error case
   (e.g. a `Failure` path). Pre-existing tests stay green — a change that breaks them is
   not done.

@@ -18,7 +18,7 @@ against the backend payment API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The payments tab renders behind the auth gate (unauthenticated → sign-in).
+- [ ] The payments screen (a row on More) renders behind the auth gate (unauthenticated → sign-in).
 - [ ] The payment list paginates and filters by `status` (counts from `meta`).
 - [ ] Creating a payment validates the form, posts to `POST /payments`, reloads the list, and
       shows success/error via the toast; server field errors map onto inputs.
@@ -58,7 +58,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `App/Features/Payment/{Data,Domain,Presentation}`.
 
-- **Payments screen** — new `PaymentsScreen` added to the protected tab shell (icon +
+- **Payments screen** — new `PaymentsScreen` added to the protected tab shell as a row on `MoreScreen`, not a new tab (icon +
   localized label); thin route-level view that composes the payments list, the create form
   (a sheet), and the invoices list (sections or a segmented `Picker`).
 - **Payment list** (`Presentation/Components/PaymentList`) — paginated list, filterable by `status`;
@@ -76,7 +76,10 @@ Feature-first layout `App/Features/Payment/{Data,Domain,Presentation}`.
   `PaymentListQuery` / `InvoiceListQuery`, typed endpoints, and a repository implementation
   mapping DTO → domain + errors → `Failure`.
 - Loading / error / empty / success states; server field errors (`error.fields`) map onto inputs;
-  amounts are `Decimal` (never `Double`) and formatted with `.formatted(.currency(code:))`.
+  amounts are `Decimal` in the domain (never `Double`) and formatted with
+  `.formatted(.currency(code:))`. The DTO never decodes a `Decimal` straight from a JSON number
+  (`JSONDecoder` routes it through `Double`): it decodes integer minor units (`Int`) or a string
+  parsed with `Decimal(string:locale:)` — whichever the locked contract carries.
 - **Out of scope:** a real payment-gateway / Apple Pay / in-app purchase integration,
   checkout/redirect flows, webhooks (server-side).
 

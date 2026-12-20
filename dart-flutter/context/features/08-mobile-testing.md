@@ -10,16 +10,19 @@
 
 ## Goal
 
-A working test suite for the Flutter app: `flutter_test` + `mocktail` for unit/widget tests (mocked
-repositories and `ProviderScope` overrides), plus an `integration_test` e2e flow for the critical
-auth path — wired to the commands recorded in `context/architecture.md`.
+Complete the test suite for the Flutter app. The harness (`mocktail` + `integration_test` dev
+deps, `flutter_test_config.dart`, `helpers.dart`, `main_test.dart`, `app_test.dart`) ships with
+FEAT-01 and every feature ships its own tests; this feature closes the coverage gaps across
+FEAT-01–07 and adds the `integration_test` e2e flows for the critical auth path — wired to the
+commands recorded in `context/architecture.md`.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] Test layout matches `context/architecture.md` → Test structure: every spec sits at its mirrored path with the stack suffix; nothing test-related lives under the source root; runner config (globs, setup file, e2e dir, coverage root) points at the test folder.
-- [ ] `flutter_test` + `mocktail` + `integration_test` added as dev deps; `test/` mirrors `lib/` and
+- [ ] The FEAT-01 harness is intact (`flutter_test` + `mocktail` + `integration_test` dev deps — add
+      here only what is missing); `test/` mirrors `lib/` and
       `integration_test/` exists; `flutter test` and `flutter test integration_test` run (commands
       in `context/architecture.md`).
 - [ ] `test/helpers.dart` `pumpWithProviders` mounts a widget in `ProviderScope` (overrides) + `MaterialApp`
@@ -55,7 +58,7 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 
 ### Scope
 
-#### Unit / widget harness (to add)
+#### Unit / widget harness (shipped by FEAT-01 — verify, extend, never duplicate)
 
 - `dev_dependencies`: `flutter_test` (SDK), `mocktail`, and `integration_test` (SDK). Mirror `lib/`
   under `test/`; e2e lives under `integration_test/`.
@@ -74,7 +77,7 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 - `core/storage` `TokenStore` — get/set/clear of the access + refresh pair and swallowed-error
   behavior (mocked `flutter_secure_storage`).
 - `core/error` mapping — `DioException`/parse/storage exceptions → the right `Failure` variant.
-- `features/identity` — the auth repository (token persist/clear, `loadSession`/hydration,
+- `core/session` + `features/identity` — the auth repository (token persist/clear, `loadSession`/hydration,
   pending-2FA lifecycle, sign-out calling logout then clearing) and the auth notifier state
   transitions (`unknown → authenticated/unauthenticated`); form validators (accept/reject cases).
 - One representative widget per built feature against overridden providers (a fake repository):

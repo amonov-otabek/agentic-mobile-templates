@@ -30,7 +30,9 @@ Colour sets (`App/Resources/Assets.xcassets/Colors/`) — the ONLY place colour 
 | Colour set | Light | Dark |
 | --- | --- | --- |
 | `Accent` | `#4F46E5` | `#4F46E5` |
+| `OnAccent` | `#FFFFFF` | `#FFFFFF` |
 | `Surface` | `#FFFFFF` | `#0E0E11` |
+| `SurfaceRaised` | `#F3F4F6` | `#17171C` |
 | `OnSurface` | `#111114` | `#F3F4F6` |
 | `Muted` | `#6B7280` | `#9CA3AF` |
 | `Border` | `#E5E7EB` | `#26262B` |
@@ -44,7 +46,9 @@ import SwiftUI
 
 enum ColorToken {
     static let accent    = Color("Accent")     // indigo — the one accent
+    static let onAccent  = Color("OnAccent")
     static let surface   = Color("Surface")
+    static let surfaceRaised = Color("SurfaceRaised")
     static let onSurface = Color("OnSurface")
     static let muted     = Color("Muted")
     static let border    = Color("Border")

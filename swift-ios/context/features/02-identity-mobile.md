@@ -101,14 +101,18 @@ components).
 #### Session, token, and state handling
 
 - **Auth repository** (`Data/Repository/LiveAuthRepository`, protocol in
-  `Domain/Repository/AuthRepository`) — sign-in/up/refresh/logout/
-  verify/forgot/reset via typed endpoints; persists the access + refresh pair through the
+  `Domain/Repository/AuthRepository`) — sign-in/up/logout/
+  verify/forgot/reset and session hydration via typed endpoints (never refresh —
+  `POST /auth/refresh` is called only by FEAT-01's `Core/Network/TokenRefresher`); persists the access + refresh pair through the
   `TokenStore` (Keychain); maps errors → `Failure` (`throws(Failure)`).
-- **Auth-state view model** (`Presentation/AuthViewModel`, `@MainActor @Observable`) — immutable
-  state (`status: unknown | authenticated | unauthenticated`, `user`, `pendingTwoFa`); hydrates
-  from `TokenStore` on launch (the root view shows a launch placeholder while `unknown`);
-  exposes sign-in / sign-up / verify-2FA / sign-out intents. The root auth gate reads this
-  view model's `status`. Built once in `AppContainer`, shared through the `Environment`.
+- **Auth-state view model** (`Presentation/AuthViewModel`, `@MainActor @Observable`) — exposes
+  sign-in / sign-up / verify-2FA / sign-out intents and holds `pendingTwoFa`; the session
+  itself (`status: unknown | authenticated | unauthenticated`, `user`) lives in FEAT-01's
+  `Core/Session/SessionStore`, which this view model updates through the auth repository.
+  Hydration on launch goes through `AuthRepository` (the repository reads `TokenStore` — the
+  view model never touches the Keychain); the root view shows a launch placeholder while
+  `unknown`. The root auth gate reads `SessionStore.status`. Built once in `AppContainer`,
+  shared through the `Environment`.
 - **Validators** — plain Swift validation (pure functions in `Domain/UseCase` or a small
   shared helper) for sign-in/up, forgot/reset, two-factor, update-profile, change-password,
   2FA-enable code. Server field errors (`error.fields`) map onto the matching inputs.
@@ -124,10 +128,10 @@ components).
   (`GET /sessions`, `DELETE /sessions/:id`, `DELETE /sessions`).
 - **Admin users screen** (`AdminUsersScreen`) + components: paginated user list (`GET /admin/users`),
   toggle-active, role assignment (`GET /admin/roles` + `PATCH /admin/users/:id/role`), delete.
-  The tab/route is gated on `user.role == "admin"` (in the tab shell); the API enforces it.
+  The More row and the route are gated on `user.role == "admin"` (in `MoreScreen`); the API enforces it.
 - **Out of scope:** OAuth providers, Sign in with Apple, passkeys, Face ID / Touch ID unlock,
-  devices/security center, push registration (FEAT-06). The single-flight refresh itself ships
-  in FEAT-01; this feature provides the refresh repository call it invokes.
+  devices/security center, push registration (FEAT-06). The single-flight refresh and its
+  `TokenRefresher` ship complete in FEAT-01; this feature never calls `/auth/refresh` itself.
 
 ## Implementation home
 

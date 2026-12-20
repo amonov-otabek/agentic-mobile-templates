@@ -13,14 +13,14 @@
 Give authenticated (admin) users an analytics overview screen: headline stat cards, a time-series
 view of events, and a paginated event list — all read through Riverpod notifiers + repositories
 against the backend analytic API, rendered with the shared widget kit and theme tokens. The
-backend dashboard/report/event routes are `admin`-only, so the tab/route is gated on
+backend dashboard/report/event routes are `admin`-only, so the More row and the route are gated on
 `user.role == 'admin'` (mirror the identity admin gate / router guard); the API enforces it.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The analytics tab renders behind the auth guard (unauthenticated → `/sign-in`) and is visible
+- [ ] The analytics screen (a row on More) renders behind the auth guard (unauthenticated → `/sign-in`) and is visible
       only when `user.role == 'admin'` (the backend dashboard/report/event routes are `admin`-only).
 - [ ] Stat cards render headline metrics from `GET /analytics/dashboard`.
 - [ ] The events chart renders a time series (or a summarized list fallback) using only chart/theme
@@ -55,9 +55,9 @@ Base `/api/v1/analytics`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `lib/features/analytic/{data,domain,presentation}`.
 
-- **Analytics screen** — new `analytics_screen` added to the protected `ShellRoute` as a tab
+- **Analytics screen** — new `analytics_screen` added to the protected `ShellRoute` as a row on `more_screen` — not a bottom-bar item
   (icon + localized label); thin route widget that renders the analytics page composed of the
-  cards, chart, and list. Gate the tab/route on `user.role == 'admin'` (mirror the identity admin
+  cards, chart, and list. Gate the More row and the route on `user.role == 'admin'` (mirror the identity admin
   gate / router guard); the API enforces it.
 - **Summary stat cards** (`presentation/widgets/stat_cards`) — headline counts from the dashboard
   summary, laid out as `AppCard`s.

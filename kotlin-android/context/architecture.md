@@ -8,7 +8,7 @@ for an empty native Android project; keep it locked once building starts.
 
 | Layer                 | Technology                                              | Role               |
 | --------------------- | ------------------------------------------------------- | ------------------ |
-| Platform              | Native Android (single-activity app, edge-to-edge)      | app platform       |
+| Platform              | Native Android (single-activity app, edge-to-edge); `androidx.appcompat` (`AppCompatActivity`, per-app locales) + `androidx.core:core-splashscreen` | app platform |
 | Language              | Kotlin 2 (K2 compiler) — null safety, sealed types, coroutines | all source  |
 | UI                    | Jetpack Compose + Material 3 (`androidx.compose.material3`), light + dark | UI system |
 | Build                 | Gradle Kotlin DSL + version catalog (`gradle/libs.versions.toml`), one `app` module | build, deps |
@@ -22,8 +22,8 @@ for an empty native Android project; keep it locked once building starts.
 | Local cache (non-secret) | Room (offline cache, only where a feature needs it); DataStore (prefs, flags) | cache, prefs |
 | i18n                  | `res/values*/strings.xml` via `stringResource`          | localized strings  |
 | Env / config          | build types (product flavors on approval) + `BuildConfig` fields | build-time config |
-| Testing               | JUnit 4 + MockK + Turbine + `kotlinx-coroutines-test`; Robolectric + Compose UI test (JVM); Compose UI test instrumented (e2e); OkHttp MockWebServer | tests |
-| Lint / format         | ktlint + detekt + Android Lint                          | lint/format        |
+| Testing               | JUnit 4 + MockK + Turbine + `kotlinx-coroutines-test`; Robolectric + Compose UI test (JVM); Compose UI test instrumented (e2e); Hilt testing (JVM + instrumented); OkHttp MockWebServer (+ `okhttp-tls` for HTTPS in e2e) — all wired by FEAT-01 | tests |
+| Lint / format         | ktlint (Gradle plugin `org.jlleitschuh.gradle.ktlint`, config `.editorconfig`) + detekt (plugin `io.gitlab.arturbosch.detekt`, config `config/detekt/detekt.yml`) + Android Lint (`warningsAsErrors`) | lint/format |
 | Codegen               | KSP (Hilt, Room) + the serialization compiler plugin — run inside the Gradle build | generated code |
 
 Build tool: **Gradle** through the committed wrapper (`./gradlew`). Every dependency and
@@ -42,7 +42,7 @@ never committed and never hand-edited. Min / target / compile SDK are set at `/s
 | Lint — Android | `./gradlew lintDebug` |
 | Format | `./gradlew ktlintFormat` |
 | Typecheck | `./gradlew compileDebugKotlin` |
-| Unit + JVM UI tests | `./gradlew testDebugUnitTest` (one class: `--tests "<package>.feature.auth.*"`) |
+| Unit + JVM UI tests | `./gradlew testDebugUnitTest` (one feature: `--tests "<package-dotted>.feature.identity.*"`, e.g. `com.example.app.feature.identity.*`) |
 | E2E / instrumented | `./gradlew connectedDebugAndroidTest` (device or emulator attached) |
 | Build APK (debug) | `./gradlew assembleDebug` |
 | Build AAB (release) | `./gradlew bundleRelease` |
@@ -56,7 +56,8 @@ green-build gate. If product flavors are approved later, the task names gain the
 ## Folder structure
 
 `<package>` is the application package as a path (e.g. `com/example/app`), fixed at `/setup`.
-A file's `package` declaration always matches its directory; no wildcard imports.
+In a Gradle `--tests` filter the same package is written with dots (`<package-dotted>`, e.g.
+`com.example.app`). A file's `package` declaration always matches its directory; no wildcard imports.
 
 ```
 app/
@@ -66,11 +67,12 @@ app/
     │   ├── AndroidManifest.xml
     │   ├── kotlin/<package>/
     │   │   ├── MainActivity.kt    ← the single activity: enableEdgeToEdge() + setContent { App root }
-    │   │   ├── App.kt             ← Application (@HiltAndroidApp) + root composable: theme, nav host
+    │   │   ├── App.kt             ← `class MainApplication : Application` (@HiltAndroidApp) + root composable `App()`: theme, nav host
     │   │   ├── core/
-    │   │   │   ├── network/       ← OkHttp, Retrofit, auth interceptor, Authenticator, envelope types
+    │   │   │   ├── network/       ← OkHttp, Retrofit, Json, auth interceptor, Authenticator, TokenRefresher, envelope types
+    │   │   │   ├── session/       ← SessionState (interface + StateFlow holder): read by the auth gate, flipped by the Authenticator
     │   │   │   ├── database/      ← Room database, shared DAOs/converters (only when a feature caches)
-    │   │   │   ├── datastore/     ← DataStore wrapper for non-secret prefs (locale, theme mode, flags)
+    │   │   │   ├── datastore/     ← DataStore wrapper for non-secret prefs (theme mode, flags) — the locale override is owned by AppCompat
     │   │   │   ├── security/      ← Keystore-backed cipher + TokenStore (encrypted tokens)
     │   │   │   ├── navigation/    ← Routes.kt (serializable routes), AppNavHost.kt, auth gating
     │   │   │   ├── error/         ← Failure types, AppResult, exception → Failure mapping
@@ -82,6 +84,8 @@ app/
     ├── test/kotlin/<package>/     ← unit + JVM UI tests, mirrors main (see Test structure)
     └── androidTest/kotlin/<package>/e2e/   ← end-to-end flows only
 gradle/libs.versions.toml          ← every dependency and plugin version
+.editorconfig                      ← ktlint config (Compose naming exceptions)
+config/detekt/detekt.yml           ← detekt config (Compose naming, theme-file exceptions)
 build.gradle.kts, settings.gradle.kts, gradle.properties, gradlew
 ```
 
@@ -131,13 +135,13 @@ Source → spec mapping (all under `app/src/`):
 ```
 main/kotlin/<package>/MainActivity.kt                  → test/kotlin/<package>/MainSpec.kt
 main/kotlin/<package>/core/network/EnvelopeParser.kt   → test/kotlin/<package>/core/network/EnvelopeParserSpec.kt
-main/kotlin/<package>/feature/auth/data/repository/AuthRepositoryImpl.kt
-  → test/kotlin/<package>/feature/auth/data/repository/AuthRepositoryImplSpec.kt
+main/kotlin/<package>/feature/identity/data/repository/AuthRepositoryImpl.kt
+  → test/kotlin/<package>/feature/identity/data/repository/AuthRepositoryImplSpec.kt
 ```
 
 1. **One location only.** Every test file lives under `app/src/test/kotlin/<package>/` (end-to-end: `app/src/androidTest/kotlin/<package>/e2e/`) — the source sets Gradle requires — never next to a source file, never inside `src/main`, never in a second test folder or a per-feature test source set.
 2. **Fixed root files — nothing else at the root.** `MainSpec.kt` covers bootstrap only: `MainActivity` / `Application` (Hilt) wiring. `AppSpec.kt` covers the root composable only: theme, navigation, localization wiring. `Setup.kt` is the setup file: the main-dispatcher rule, fake `AppConfig`, fake secure storage, MockWebServer wiring — no assertions, no device needed. `Helpers.kt` holds compose test helpers (`setAppContent`), fixtures and fakes — no assertions. Besides these four, the root holds only mirrored folders; `e2e/` sits in the `androidTest` source set.
-3. **Mirror the source tree.** Every other spec sits at the path of the file it tests: same package, same file name, plus the `Spec` suffix (`AuthRepositoryImpl.kt` → `AuthRepositoryImplSpec.kt`, class `AuthRepositoryImplSpec`) — never `Test.kt`. Gradle finds test classes by their JUnit annotations, not by name, so the suffix needs no runner config.
+3. **Mirror the source tree.** Every other spec sits at the path of the file it tests: same package, same file name, plus the `Spec` suffix (`AuthRepositoryImpl.kt` → `AuthRepositoryImplSpec.kt`, class `AuthRepositoryImplSpec`) — never `Test.kt`. Gradle finds test classes by their JUnit annotations, not by name, so the suffix needs no runner config. The one named exception (rule 2): `App.kt` holds two declarations — `MainSpec.kt` covers `MainActivity.kt` + `MainApplication` (in `App.kt`), `AppSpec.kt` covers the root composable `App()` (in `App.kt`); these are the only two specs not named after their source file.
 4. **One spec per source file.** Moving or renaming a source file moves or renames its spec in the same change.
 5. **No catch-all spec.** Logic shared across the app is tested at the mirrored path of the file that owns it — never in a "global" / "misc" / "utils" spec.
 6. **Specs import only source code and the helpers file** (`Setup.kt` / `Helpers.kt`) — never another spec, never a fixture defined inside another spec.
@@ -163,7 +167,9 @@ main/kotlin/<package>/feature/auth/data/repository/AuthRepositoryImpl.kt
 6. **Features do not import each other's internals.** Cross-feature reuse goes
    through `shared/` or a domain interface — not by reaching into another feature's
    `data`/`presentation`. The one exception: `core/navigation/AppNavHost.kt` imports each
-   feature's `presentation/screen` to mount it.
+   feature's `presentation/screen` to mount it. `core/` never imports a feature for anything
+   else: token refresh (`core/network/TokenRefresher`) and session state
+   (`core/session/SessionState`) live in `core/` and features call them.
 7. **One direction of dependency:** `presentation → domain ← data`. Domain depends on
    nothing concrete (no Android, Retrofit or Room imports); data implements domain
    interfaces; Hilt binds them.
@@ -174,9 +180,17 @@ main/kotlin/<package>/feature/auth/data/repository/AuthRepositoryImpl.kt
   `app/build.gradle.kts`; the API base URL is never hardcoded in source.
 - **Tokens encrypted at rest only** — `core/security` `TokenStore`, AES-GCM with a key held
   in the Android Keystore; never plain `SharedPreferences` / DataStore, never logs.
-- **Auth interceptor** attaches the bearer token; an OkHttp `Authenticator` performs
-  single-flight refresh on `401`, retrying the original request once; a failed refresh
-  clears tokens and routes to login.
+- **Auth interceptor** attaches the bearer token (read from `TokenStore`'s in-memory cache);
+  an OkHttp `Authenticator` performs single-flight refresh on `401` through
+  `core/network/TokenRefresher` (its own Retrofit service on a client without the
+  authenticator), retrying the original request once; a failed refresh clears tokens and flips
+  `core/session/SessionState` to signed-out. The `Authenticator` gives up (`null`) when the
+  failed request carried no `Authorization` header (public endpoints: sign-in, sign-up,
+  refresh, 2FA verify — their `401` is an inline `AuthFailure`) or was already retried
+  (`response.priorResponse != null`); when the stored access token differs from the one on the
+  failed request it retries with the stored token without refreshing.
+- **One `Json`** — `Json { ignoreUnknownKeys = true; explicitNulls = false }`, provided once by
+  Hilt from `core/network`; snake_case API fields map with `@SerialName`.
 - **Response envelope (consumed):** the app parses the backend envelope —
   - success: `{ success: true, data, meta? }`
   - error: `{ success: false, error: { code, message, fields? } }`

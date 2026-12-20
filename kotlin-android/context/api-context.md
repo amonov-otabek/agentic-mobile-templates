@@ -21,6 +21,7 @@ repositories.
 
 @Serializable
 data class ApiResponse<T>(
+    val success: Boolean,
     val data: T,
     val meta: PaginationMeta? = null,
 )
@@ -32,6 +33,13 @@ data class ApiError(
     val fields: Map<String, List<String>>? = null,
 )
 
+// error body wrapper — { "success": false, "error": { ... } }
+@Serializable
+data class ApiErrorResponse(
+    val success: Boolean,
+    val error: ApiError,
+)
+
 @Serializable
 data class PaginationMeta(
     val page: Int,
@@ -40,6 +48,10 @@ data class PaginationMeta(
     val totalPages: Int,
 )
 ```
+
+All parsing uses the one `Json { ignoreUnknownKeys = true; explicitNulls = false }` instance from
+`core/network` — a field the backend adds later must never break the app; snake_case fields
+map with `@SerialName`.
 
 The error is an **object** (`{ code, message, fields? }`), not a bare string. The app
 keys behavior off `error.code`; `message` is already localized server-side and may be
@@ -53,8 +65,13 @@ shown directly (or remapped to a local string by code).
 - Storage: both tokens live in the `core/security` `TokenStore`, encrypted with a key held
   in the Android Keystore — never in plain prefs, logs, or source.
 - Refresh: an OkHttp `Authenticator` handles `401`, performs a **single-flight** refresh via
-  the refresh token, retries the original request once, and on refresh failure clears
-  tokens and routes to login (auth gating in `core/navigation`).
+  the refresh token (`core/network/TokenRefresher`), retries the original request once, and on
+  refresh failure clears tokens and routes to login (auth gating in `core/navigation`).
+  It never refreshes for a request that carried no `Authorization` header (the public
+  endpoints — sign-in, sign-up, refresh, 2FA verify: their `401` is shown inline, branching on
+  `error.code`) or that was already retried; and when the stored access token differs from the
+  one on the failed request (another call already refreshed) it retries with the stored token
+  instead of refreshing again — a second refresh would burn the rotated refresh token.
 - Default posture: treat endpoints as protected unless documented public (auth/health
   /register). The app attaches the token to all `/api/v1` calls except the explicit
   public ones.
@@ -78,7 +95,7 @@ shown directly (or remapped to a local string by code).
 | Status | Failure | UI treatment |
 | --- | --- | --- |
 | 400 | `ValidationFailure(fields)` | inline field errors |
-| 401 | `AuthFailure` | trigger refresh; on failure → login |
+| 401 | `AuthFailure(code)` | authenticated request: refresh once, on failure → login; public auth endpoint (sign-in, 2FA verify…): inline error by `error.code`, no refresh |
 | 403 | `ForbiddenFailure` | "not allowed" message |
 | 404 | `NotFoundFailure` | empty / not-found state |
 | 409 | `ConflictFailure` | conflict message (e.g. duplicate) |

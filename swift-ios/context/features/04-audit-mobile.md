@@ -18,7 +18,7 @@ review security alerts by severity/resolution, and resolve open alerts — all t
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The audit tab renders behind the auth gate (unauthenticated → sign-in) and is visible only
+- [ ] The audit screen (a row on More) renders behind the auth gate (unauthenticated → sign-in) and is visible only
       when `user.role == "admin"`.
 - [ ] The audit-log list paginates and filters by `userId` / `action` / `entity`.
 - [ ] The alert list paginates and filters by `severity` / `resolved`.
@@ -53,7 +53,7 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `App/Features/Audit/{Data,Domain,Presentation}`.
 
-- **Audit screen** — new `AuditScreen` added to the protected tab shell (icon + localized
+- **Audit screen** — new `AuditScreen` added to the protected tab shell as a row on `MoreScreen`, not a new tab (icon + localized
   label); thin route-level view that composes the log list and the alerts list (e.g. a
   segmented `Picker` / two sections).
 - **Audit-log list** (`Presentation/Components/AuditLogList`) — paginated list of log entries with
@@ -69,7 +69,7 @@ Feature-first layout `App/Features/Audit/{Data,Domain,Presentation}`.
   errors → `Failure`.
 - Loading / error (`Failure` + retry) / empty states on both lists; resolve gives toast
   feedback.
-- Gate the tab/route on `user.role == "admin"` (mirror the identity admin gate).
+- Gate the More row and the route on `user.role == "admin"` (mirror the identity admin gate).
 - **Out of scope:** writing audit entries (server-side), CSV export, alert-rule configuration.
 
 ## Implementation home

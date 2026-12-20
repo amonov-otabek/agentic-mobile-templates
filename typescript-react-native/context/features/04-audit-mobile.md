@@ -18,15 +18,15 @@ TanStack Query against the backend audit API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The audit tab renders behind the auth guard (unauthenticated → `/sign-in`) and is
+- [ ] The audit screen (a row on More) renders behind the auth guard (unauthenticated → `/sign-in`) and is
       visible only to `role === 'admin'`.
 - [ ] The audit-log list paginates and filters by `userId` / `action` / `entity`.
 - [ ] The alert list paginates and filters by `severity` / `resolved`.
 - [ ] Resolving an alert calls `PATCH /audit/alerts/:id/resolve`, invalidates the alerts
       query, and surfaces success/error via toast.
 - [ ] Loading, error, and empty states render on both lists.
-- [ ] All HTTP flows through `api/audit.api` + `queries/audit.queries`; responses typed via
-      `types/audit.types`; no `fetch` in components.
+- [ ] All HTTP flows through `api/auditApi` + `queries/auditQueries`; responses typed via
+      `types/auditTypes`; no `fetch` in components.
 - [ ] All labels localized (en/ru/uz).
 - [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
 
@@ -42,8 +42,8 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
 
 ### UI / components used
 
-- `features/audit/components/{audit-log-list,alert-list}`,
-  `features/audit/pages/audit-page`.
+- `features/audit/components/{AuditLogList,AlertList}`,
+  `features/audit/pages/AuditPage`.
 - Shared `Card`, `Text`, `Button`, a badge/status element, an empty/loading state;
   `shared/hooks/useToast`; `Icons`; `(protected)` tab group.
 
@@ -51,20 +51,20 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
 
 ### Scope
 
-- **Audit screen** — new `(protected)/audit.tsx` route file + `Tabs.Screen` entry (icon
-  `Icons.audit`), thin: renders `features/audit/pages/audit-page`, which composes the log
+- **Audit screen** — new `(protected)/audit.tsx` route file, registered with `Tabs.Screen`
+  `href: null` and reached from a `MoreMenu` row (icon `Icons.audit`) — not a tab; thin: renders `features/audit/pages/AuditPage`, which composes the log
   list and the alerts list (e.g. a segmented control / two sections).
-- **Audit-log list** (`components/audit-log-list`) — paginated `FlatList` of log entries with
+- **Audit-log list** (`components/AuditLogList`) — paginated `FlatList` of log entries with
   filters (`userId`, `action`, `entity`); each row shows actor, action, entity, timestamp.
-- **Alert list** (`components/alert-list`) — paginated security alerts with `severity` +
+- **Alert list** (`components/AlertList`) — paginated security alerts with `severity` +
   `resolved` filters and a per-row Resolve action (severity rendered via semantic tokens —
   e.g. `text-destructive` for high).
-- **Queries** (`queries/audit.queries`) — `useAuditLogs`, `useAlerts`, `useResolveAlert`
-  (mutation invalidates the alerts list); typed via `types/audit.types` (`AuditLog`,
+- **Queries** (`queries/auditQueries`) — `useAuditLogs`, `useAlerts`, `useResolveAlert`
+  (mutation invalidates the alerts list); typed via `types/auditTypes` (`AuditLog`,
   `SecurityAlert`, `AuditListQuery`, `AlertListQuery`).
-- **API** (`api/audit.api`) — thin wrappers over `shared/libs/api`.
+- **API** (`api/auditApi`) — thin wrappers over `shared/libs/api`.
 - Loading / error / empty states on both lists; resolve gives toast feedback.
-- Gate the tab/screen on `role === 'admin'` (mirror the identity admin gate).
+- Gate the More row and the screen on `role === 'admin'` (mirror the identity admin gate).
 - Out of scope: writing audit entries (server-side), CSV export, alert-rule configuration.
 
 ## Implementation home

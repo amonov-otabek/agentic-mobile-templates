@@ -99,14 +99,17 @@ domain: entities + repository interfaces; presentation: Riverpod notifiers + scr
 
 #### Session, token, and state handling
 
-- **Auth repository** (`data/repositories/auth_repository_impl`) — sign-in/up/refresh/logout/
-  verify/forgot/reset via retrofit datasources; persists the access + refresh pair through the
+- **Auth repository** (`data/repositories/auth_repository_impl`) — sign-in/up/logout/
+  verify/forgot/reset and session hydration via retrofit datasources (never refresh —
+  `POST /auth/refresh` is called only by FEAT-01's `core/network/token_refresher`); persists the access + refresh pair through the
   `TokenStore` (`flutter_secure_storage`); maps exceptions → `Failure`.
 - **Auth-state notifier** (`presentation/providers/auth_notifier`, Riverpod) — immutable `freezed`
-  state (`status: unknown | authenticated | unauthenticated`, `user`, `pendingTwoFa`); hydrates
-  from `TokenStore` on launch (the router waits on a non-`unknown` status before first paint);
-  exposes sign-in / sign-up / verify-2FA / sign-out intents. The `go_router` redirect reads this
-  notifier's `status`.
+  state holding `pendingTwoFa`; exposes sign-in / sign-up / verify-2FA / sign-out intents. The
+  session itself (`status: unknown | authenticated | unauthenticated`, `user`) lives in FEAT-01's
+  `core/session`, which this notifier updates through the auth repository; hydration on launch
+  goes through the repository (the notifier never touches storage), and the router waits on a
+  non-`unknown` status before first paint. The `go_router` redirect reads `core/session`'s
+  `status`.
 - **Validators** — Zod-equivalent validation in Dart: form/field validators (or a small schema
   helper) for sign-in/up, forgot/reset, two-factor, update-profile, change-password, 2FA-enable
   code. Server field errors (`error.fields`) map onto the matching inputs.
@@ -120,10 +123,10 @@ domain: entities + repository interfaces; presentation: Riverpod notifiers + scr
   (`GET /sessions`, `DELETE /sessions/:id`, `DELETE /sessions`).
 - **Admin users screen** (`admin_users_screen`) + widgets: paginated user list (`GET /admin/users`),
   toggle-active, role assignment (`GET /admin/roles` + `PATCH /admin/users/:id/role`), delete.
-  The tab/route is gated on `user.role == 'admin'` (mirror the router guard); the API enforces it.
+  The More row and the route are gated on `user.role == 'admin'` (mirror the router guard); the API enforces it.
 - **Out of scope:** OAuth providers, devices/security center, push registration (FEAT-06). The
-  refresh interceptor itself ships in FEAT-01; this feature provides the refresh repository call
-  it invokes.
+  refresh interceptor and its `token_refresher` ship complete in FEAT-01; this feature never
+  calls `/auth/refresh` itself.
 
 ## Implementation home
 

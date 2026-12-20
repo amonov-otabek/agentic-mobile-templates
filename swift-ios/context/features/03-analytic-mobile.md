@@ -13,14 +13,14 @@
 Give authenticated (admin) users an analytics overview screen: headline stat cards, a time-series
 view of events, and a paginated event list — all read through `@Observable` view models +
 repositories against the backend analytic API, rendered with the shared view kit and theme
-tokens. The backend dashboard/report/event routes are `admin`-only, so the tab/route is gated on
+tokens. The backend dashboard/report/event routes are `admin`-only, so the More row and the route are gated on
 `user.role == "admin"` (mirror the identity admin gate); the API enforces it.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The analytics tab renders behind the auth gate (unauthenticated → sign-in) and is visible
+- [ ] The analytics screen (a row on More) renders behind the auth gate (unauthenticated → sign-in) and is visible
       only when `user.role == "admin"` (the backend dashboard/report/event routes are `admin`-only).
 - [ ] Stat cards render headline metrics from `GET /analytics/dashboard`.
 - [ ] The events chart renders a time series with Swift Charts using only chart/theme
@@ -55,9 +55,9 @@ Base `/api/v1/analytics`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `App/Features/Analytic/{Data,Domain,Presentation}`.
 
-- **Analytics screen** — new `AnalyticsScreen` added to the protected tab shell as a tab
+- **Analytics screen** — new `AnalyticsScreen` added to the protected tab shell as a row on `MoreScreen` — not a new tab
   (icon + localized label); thin route-level view that composes the
-  cards, chart, and list. Gate the tab/route on `user.role == "admin"` (mirror the identity admin
+  cards, chart, and list. Gate the More row and the route on `user.role == "admin"` (mirror the identity admin
   gate); the API enforces it.
 - **Summary stat cards** (`Presentation/Components/StatCards`) — headline counts from the dashboard
   summary, laid out as `AppCard`s.

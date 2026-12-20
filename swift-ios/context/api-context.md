@@ -53,8 +53,13 @@ shown directly (or remapped to a local string by code).
 - Storage: both tokens live in the Keychain (`Core/Storage`) — never in
   `UserDefaults`, logs, or source.
 - Refresh: `APIClient` catches `401`, performs a **single-flight** refresh via
-  the refresh token (one in-flight refresh held by an actor), retries the original request
-  once, and on refresh failure clears tokens and the root auth gate shows sign-in.
+  the refresh token (`Core/Network/TokenRefresher`, one in-flight refresh held by an actor),
+  retries the original request once, and on refresh failure clears tokens and the root auth
+  gate shows sign-in. It never refreshes for an endpoint with `requiresAuth == false` (the
+  public endpoints — sign-in, sign-up, refresh, 2FA verify: their `401` is shown inline,
+  branching on `error.code`); and when the stored access token differs from the one the failed
+  request used (another call already refreshed) it retries with the stored token instead of
+  refreshing again — a second refresh would burn the rotated refresh token.
 - Default posture: treat endpoints as protected unless documented public (auth/health
   /register). The app attaches the token to all `/api/v1` calls except the explicit
   public ones.
@@ -78,7 +83,8 @@ shown directly (or remapped to a local string by code).
 | Status | `Failure` case | UI treatment |
 | --- | --- | --- |
 | 400 | `.validation(fields)` | inline field errors |
-| 401 | `.auth` | trigger refresh; on failure → login |
+| 401 | `.auth(code)` | authenticated request: refresh once, on failure → login; public auth endpoint (sign-in, 2FA verify…): inline error by `error.code`, no refresh |
+| cancelled request | `.cancelled` | ignored — state stays as it was |
 | 403 | `.forbidden` | "not allowed" message |
 | 404 | `.notFound` | empty / not-found state |
 | 409 | `.conflict` | conflict message (e.g. duplicate) |

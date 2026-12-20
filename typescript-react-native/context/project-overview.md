@@ -45,8 +45,9 @@ and conditional UI, it does not own RBAC.
 2. A guest signs in / signs up (email or phone + password), optionally clears a
    2FA challenge, and receives a JWT access + refresh token pair (stored in
    `expo-secure-store`).
-3. The `(protected)` route group is guarded by the auth store — unauthenticated
-   users are redirected to `/sign-in`; authed users see the tab navigator.
+3. The `(protected)` route group is guarded by the session store (`restoring | authenticated |
+   anonymous`) — anonymous users are redirected to `/sign-in`, nothing redirects while the
+   stored session is still being restored; authed users see the tab navigator.
 4. Screens call feature query hooks (TanStack Query) → services → the typed API
    client; results render through the shared component kit.
 

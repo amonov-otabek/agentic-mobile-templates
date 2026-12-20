@@ -10,27 +10,28 @@
 
 ## Goal
 
-A working test suite for the Expo app: `jest-expo` + React Native Testing Library for
-component/unit tests (mocked API client and mocked query hooks), plus a Maestro (or Detox)
-e2e flow for the critical auth path — wired to pnpm scripts and recorded in
-`context/architecture.md`.
+Complete the test suite for the Expo app. The harness (`jest-expo` + React Native Testing
+Library, `jest.config.js`, scripts, `test/setup.ts`, `test/helpers.tsx`, `test/main.spec.tsx`,
+`test/app.spec.tsx`) ships with FEAT-01 and every feature ships its own specs; this feature
+closes the coverage gaps across FEAT-01–07 and adds the Maestro e2e flows for the critical auth
+path — commands recorded in `context/architecture.md`.
 
 ## Capabilities
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
 - [ ] Test layout matches `context/architecture.md` → Test structure: every spec sits at its mirrored path with the stack suffix; nothing test-related lives under the source root; runner config (globs, setup file, e2e dir, coverage root) points at the test folder.
-- [ ] `jest-expo` + RNTL + jest-native installed; `jest.config.js` + `test`/`test:watch`/
-      `test:coverage` scripts added; the test command recorded in `context/architecture.md`.
+- [ ] The FEAT-01 harness is intact (`jest-expo` + RNTL, `jest.config.js`, `test`/`test:watch`/
+      `test:coverage` scripts — add here only what is missing); the commands match `context/architecture.md`.
 - [ ] `test/setup.ts` mocks `expo-secure-store` / `expo-localization` / `expo-router` and
       resets token + auth store between tests; `renderWithProviders` mounts i18n + Query.
 - [ ] `shared/libs/api.ts` and `shared/libs/storage.ts` are unit-tested (envelope/`ApiError`/
       `204`/`meta`/bearer; secure-store + web fallback).
-- [ ] `identity/services/auth.service.ts` and `identity/validators/auth.validator.ts` are
-      unit-tested (token lifecycle, pending-2FA, sign-out; Zod accept/reject).
+- [ ] `identity/services/authService.ts`, `shared/libs/session.ts` and `identity/validators/*` are
+      unit-tested (token lifecycle, refresh, pending-2FA, sign-out, `restoring` → settled; Zod accept/reject).
 - [ ] At least one component test per built feature against mocked hooks/client; assertions
       branch on `error.code`, never localized message text.
-- [ ] A Maestro (or Detox) e2e covers sign-in → dashboard, sign-out, the unauthenticated
+- [ ] A Maestro e2e covers sign-in → dashboard, sign-out, the unauthenticated
       route-guard redirect, and a preference (locale/theme) check against a mocked API base.
 - [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
 
@@ -44,7 +45,7 @@ e2e flow for the critical auth path — wired to pnpm scripts and recorded in
 ### UI / components used
 
 - Test utilities in `test/setup.ts` + `test/helpers.tsx` (`renderWithProviders` wrapping i18n + Query); Maestro
-  flows under `test/e2e/` (`<flow>.e2e.yaml`, or Detox `<flow>.e2e-spec.ts`); existing feature components and screens as units
+  flows under `test/e2e/` (`<flow>.e2e.yaml`); existing feature components and screens as units
   under test.
 
 ## Notes
@@ -55,15 +56,15 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 
 ### Scope
 
-#### Unit / component harness (to add)
+#### Unit / component harness (shipped by FEAT-01 — verify, extend, never duplicate)
 
-- Install `jest-expo` (the Expo-aligned Jest preset), `jest`, `@testing-library/react-native`,
-  `@testing-library/jest-native` (matchers), and `react-test-renderer` pinned to the React
-  version. Add `jest.config.js` (preset `jest-expo`, `transformIgnorePatterns` for RN/Expo
+- `jest-expo` (the Expo-aligned Jest preset), `jest`, `@testing-library/react-native` (built-in
+  matchers) and `react-test-renderer` pinned to the React
+  version; `jest.config.js` (preset `jest-expo`, `transformIgnorePatterns` for RN/Expo
   packages) and `test`, `test:watch`, `test:coverage` scripts.
-- `test/setup.ts` — register jest-native matchers, mock
+- `test/setup.ts` — mock
   `expo-secure-store`, `expo-localization`, and `expo-router` navigation, and reset the
-  in-memory token + auth store between tests.
+  in-memory token + session store between tests.
 - `test/helpers.tsx` — a `renderWithProviders` helper mounting components with i18n +
   React Query (fresh client, retries off).
 
@@ -71,20 +72,25 @@ All tests in this feature follow `context/architecture.md` → **Test structure*
 
 - `shared/libs/api.ts` — envelope unwrap, typed `ApiError` (status/code/fields), `204` →
   `undefined`, pagination `meta`, bearer header attach (against a mocked `fetch`).
+- `shared/libs/api.ts` refresh — two concurrent `401`s trigger exactly one refresh and one retry
+  each; a `401` without a bearer never refreshes; a failed refresh sets `anonymous`; a `403`
+  leaves the session untouched.
+- `shared/libs/session.ts` + guards — starts `restoring`; no redirect until `loadSession()`
+  settles.
 - `shared/libs/storage.ts` — secure-store get/set/remove + the web `localStorage` fallback +
   swallowed-error behavior (mocked `expo-secure-store`).
-- `identity/services/auth.service.ts` — token persist/clear, `loadSession` hydration,
+- `identity/services/authService.ts` — token persist/clear, `loadSession` hydration,
   `isAuthenticated`, pending-2FA token lifecycle, `signOut` calling logout then clearing.
-- `identity/validators/auth.validator.ts` — Zod schemas (sign-in/up, reset, two-factor,
+- `identity/validators/*` — Zod schemas (sign-in/up, reset, two-factor,
   change-password) accept/reject cases.
 - One representative component per built/feature domain against mocked query hooks
-  (`jest.mock("../queries/*.queries")`): identity `sign-in-form` / `sign-up-form` (validation,
+  (`jest.mock` of the feature's `queries/*Queries` module via the `@/` alias): identity `SignInForm` / `SignUpForm` (validation,
   submit DTO, `ApiError.fields` surfacing); then a list/form per feature as FEAT-03–07 land.
 
 #### E2E (to add)
 
-- **Maestro** (preferred — YAML flows, no native build harness) or **Detox** (if a fuller
-  gray-box harness is wanted). Critical flows:
+- **Maestro** (YAML flows, no native build harness) — the default, changeable at `/setup` to
+  Detox (`<flow>.e2e-spec.ts`). Critical flows:
   - sign-in happy path → lands on the dashboard tab; sign-out → returns to `/home`.
   - unauthenticated launch → `(protected)` redirects to `/sign-in`.
   - locale switch persists; theme follows the OS.

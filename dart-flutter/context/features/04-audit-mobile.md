@@ -18,7 +18,7 @@ notifiers + repositories against the backend audit API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The audit tab renders behind the auth guard (unauthenticated → `/sign-in`) and is visible only
+- [ ] The audit screen (a row on More) renders behind the auth guard (unauthenticated → `/sign-in`) and is visible only
       when `user.role == 'admin'`.
 - [ ] The audit-log list paginates and filters by `userId` / `action` / `entity`.
 - [ ] The alert list paginates and filters by `severity` / `resolved`.
@@ -53,7 +53,7 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `lib/features/audit/{data,domain,presentation}`.
 
-- **Audit screen** — new `audit_screen` added to the protected `ShellRoute` (icon + localized
+- **Audit screen** — new `audit_screen` added to the protected `ShellRoute` as a row on `more_screen`, not a bottom-bar item (icon + localized
   label); thin route that composes the log list and the alerts list (e.g. a `SegmentedButton` /
   two sections / `TabBar`).
 - **Audit-log list** (`presentation/widgets/audit_log_list`) — paginated list of log entries with
@@ -68,7 +68,7 @@ Feature-first layout `lib/features/audit/{data,domain,presentation}`.
   a retrofit datasource, and a repository impl mapping DTO → domain + exceptions → `Failure`.
 - Loading / error (`Failure` + retry) / empty states on both lists; resolve gives `SnackBar`
   feedback.
-- Gate the tab/route on `user.role == 'admin'` (mirror the identity admin gate / router guard).
+- Gate the More row and the route on `user.role == 'admin'` (mirror the identity admin gate / router guard).
 - **Out of scope:** writing audit entries (server-side), CSV export, alert-rule configuration.
 
 ## Implementation home

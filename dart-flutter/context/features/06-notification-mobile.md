@@ -27,6 +27,8 @@ through Riverpod notifiers + repositories against the backend notification API.
       optimistic update reverts on error.
 - [ ] Push registration requests permission, obtains a device push token, and registers it with the
       backend; permission-denied is handled gracefully (no crash, clear UI state).
+- [ ] Sign-out and a failed refresh delete the device registration on the backend and delete the
+      local push token; a rotated token is registered only while authenticated.
 - [ ] Loading, error, and empty states render.
 - [ ] All HTTP flows through the notification repository + retrofit datasource; responses typed via
       the freezed DTOs/entities; no `dio` in widgets.
@@ -46,7 +48,8 @@ Base `/api/v1/notifications`, envelope `{ success, data, meta? }`.
 - `PATCH /notifications/:id/read` → `AppNotification`.
 - `PATCH /notifications/read-all` → `{ updated }`.
 - Push token registration endpoint (confirm exact path with the backend, e.g.
-  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`).
+  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`) and its
+  delete counterpart for sign-out (e.g. `DELETE /notifications/devices/:token`).
 
 ### UI / widgets used
 
@@ -76,7 +79,10 @@ Feature-first layout `lib/features/notification/{data,domain,presentation}`.
   request permission and obtain a device push token via an approved package (e.g.
   `firebase_messaging`, or `flutter_local_notifications` for local display) — a new pub dep +
   native config (iOS APNs / Android FCM) requires developer approval (note it in the build report); then
-  register the token with the backend; handle a foreground message listener that pushes into
+  register the token with the backend — only while authenticated, and again when it rotates; on
+  sign-out and on refresh failure the repository deletes the device registration on the backend
+  (before tokens are cleared) and deletes the local push token, so the next user of the device
+  never receives the previous account's pushes; handle a foreground message listener that pushes into
   Riverpod state (never directly into widgets).
 - **Providers** (`presentation/providers/notification_notifier`) — paginated feed notifier, unread
   count, preferences load/update intents, mark-read / mark-all-read intents; mutations refresh the

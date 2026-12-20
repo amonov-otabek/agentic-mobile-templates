@@ -18,7 +18,7 @@ ViewModel + repositories against the backend audit API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The audit tab renders behind the auth gate (unauthenticated → `SignInRoute`) and is visible only
+- [ ] The audit screen (a row on More) renders behind the auth gate (unauthenticated → `SignInRoute`) and is visible only
       when `user.role == "admin"`.
 - [ ] The audit-log list paginates and filters by `userId` / `action` / `entity`.
 - [ ] The alert list paginates and filters by `severity` / `resolved`.
@@ -53,7 +53,7 @@ Base `/api/v1/audit`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `feature/audit/{data,domain,presentation}`.
 
-- **Audit screen** — new `AuditScreen` added to the protected shell graph (`AuditRoute`, icon +
+- **Audit screen** — new `AuditScreen` added to the protected shell graph as a row on `MoreScreen`, not a bottom-bar item (`AuditRoute`, icon +
   localized label); thin route composable that composes the log list and the alerts list (e.g. a
   `SingleChoiceSegmentedButtonRow` / two sections / tabs).
 - **Audit-log list** (`presentation/component/AuditLogList`) — paginated list of log entries with
@@ -68,7 +68,7 @@ Feature-first layout `feature/audit/{data,domain,presentation}`.
   Retrofit service, and a repository impl mapping DTO → domain + exceptions → `Failure`.
 - Loading / error (`Failure` + retry) / empty states on both lists; resolve gives `Snackbar`
   feedback.
-- Gate the tab/route on `user.role == "admin"` (mirror the identity admin gate).
+- Gate the More row and the route on `user.role == "admin"` (mirror the identity admin gate).
 - **Out of scope:** writing audit entries (server-side), CSV export, alert-rule configuration.
 
 ## Implementation home

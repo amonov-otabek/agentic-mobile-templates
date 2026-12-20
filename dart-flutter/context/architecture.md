@@ -56,7 +56,8 @@ lib/
 ├── main.dart                  ← entry: bootstrap + ProviderScope + MaterialApp.router
 ├── app.dart                   ← root widget: theme, router, localization wiring
 ├── core/
-│   ├── network/               ← dio instance, interceptors (auth/refresh/logging), api_client
+│   ├── network/               ← dio instance, interceptors (auth/refresh/logging), api_client, token_refresher
+│   ├── session/               ← session_state (status + user) and its provider — read by the router redirect, flipped by the refresh interceptor
 │   ├── theme/                 ← ThemeData (light/dark) + tokens.dart (the design tokens)
 │   ├── router/                ← go_router config, routes, redirect guards
 │   ├── storage/               ← secure token store, prefs wrapper
@@ -113,8 +114,8 @@ Source → spec mapping:
 ```
 lib/main.dart                                          → test/main_test.dart
 lib/core/network/api_client.dart                       → test/core/network/api_client_test.dart
-lib/features/auth/data/repositories/auth_repository_impl.dart
-  → test/features/auth/data/repositories/auth_repository_impl_test.dart
+lib/features/identity/data/repositories/auth_repository_impl.dart
+  → test/features/identity/data/repositories/auth_repository_impl_test.dart
 ```
 
 1. **One location only.** Every test file lives under `test/` at the project root (end-to-end: `integration_test/`, which Flutter requires) — never next to a source file, never inside a module/feature folder, never in a second test folder.
@@ -142,7 +143,8 @@ lib/features/auth/data/repositories/auth_repository_impl.dart
    `core/theme` (ThemeData + `tokens.dart`). No inline hex, no magic numbers.
 6. **Features do not import each other's internals.** Cross-feature reuse goes
    through `shared/` or a domain interface — not by reaching into another feature's
-   `data`/`presentation`.
+   `data`/`presentation`. `core/` never imports a feature: token refresh
+   (`core/network/token_refresher`) and session state (`core/session`) live in `core/`.
 7. **One direction of dependency:** `presentation → domain → data`. Domain depends on
    nothing concrete; data implements domain interfaces.
 
@@ -153,8 +155,16 @@ lib/features/auth/data/repositories/auth_repository_impl.dart
 - **Tokens in secure storage only** — `flutter_secure_storage`; never `shared_preferences`,
   never logs.
 - **Auth interceptor** attaches the bearer token and performs single-flight refresh on
-  `401`, retrying the original request once; a failed refresh clears tokens and routes
-  to login.
+  `401` through `core/network/token_refresher` (it calls `POST /auth/refresh` on a second bare
+  `dio` without the interceptor, so refresh cannot recurse), retrying the original request
+  once; a failed refresh clears tokens and flips `core/session` to unauthenticated (the router
+  redirect then shows `/sign-in`). It never refreshes for a request sent without a bearer
+  (public endpoints: sign-in, sign-up, refresh, 2FA verify — their `401` is an inline
+  `AuthFailure`) or one already retried; when the stored access token differs from the one on
+  the failed request it retries with the stored token without refreshing. A `403` never
+  touches the session.
+- **Money is never a `double`** — amounts are integer minor units (`int`) or a decimal string
+  parsed with an approved decimal type, per the locked contract; formatted with `intl`.
 - **Response envelope (consumed):** the app parses the backend envelope —
   - success: `{ success: true, data, meta? }`
   - error: `{ success: false, error: { code, message, fields? } }`

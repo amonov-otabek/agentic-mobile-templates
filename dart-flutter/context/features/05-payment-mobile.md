@@ -18,7 +18,7 @@ the backend payment API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The payments tab renders behind the auth guard (unauthenticated → `/sign-in`).
+- [ ] The payments screen (a row on More) renders behind the auth guard (unauthenticated → `/sign-in`).
 - [ ] The payment list paginates and filters by `status` (counts from `meta`).
 - [ ] Creating a payment validates the form, posts to `POST /payments`, refreshes the list, and
       shows success/error via `SnackBar`; server field errors map onto inputs.
@@ -57,7 +57,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `lib/features/payment/{data,domain,presentation}`.
 
-- **Payments screen** — new `payments_screen` added to the protected `ShellRoute` (icon +
+- **Payments screen** — new `payments_screen` added to the protected `ShellRoute` as a row on `more_screen`, not a bottom-bar item (icon +
   localized label); thin route that composes the payments list, the create form, and the invoices
   list (sections or a `SegmentedButton`).
 - **Payment list** (`presentation/widgets/payment_list`) — paginated list, filterable by `status`;
@@ -73,7 +73,9 @@ Feature-first layout `lib/features/payment/{data,domain,presentation}`.
   `InvoiceListQuery`), a retrofit datasource, and a repository impl mapping DTO → domain +
   exceptions → `Failure`.
 - Loading / error / empty / success states; server field errors (`error.fields`) map onto inputs;
-  amounts/currency formatted via `intl`.
+  amounts are never `double`: the DTO carries integer minor units (`int`) or a decimal string —
+  whichever the locked contract carries — and the form parses input the same way; amounts/currency
+  formatted via `intl`. A double tap never submits twice (actions disabled while running).
 - **Out of scope:** a real payment-gateway / native-pay integration, checkout/redirect flows,
   webhooks (server-side).
 

@@ -155,7 +155,7 @@ Existing shared primitives (reuse these — do not re-implement):
 - Path: `src/shared/components/widgets/LocaleSwitch.tsx`
 - Purpose: language switcher (en / ru / uz).
 
-_(feature components — sign-in-form, sign-up-form, etc. — registered by their feature)_
+_(feature components — SignInForm, SignUpForm, etc. — registered by their feature)_
 
 ## Invariants
 

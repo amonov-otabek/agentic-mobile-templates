@@ -28,6 +28,8 @@ through a ViewModel + repositories against the backend notification API.
 - [ ] Push registration requests the `POST_NOTIFICATIONS` permission (Android 13+), obtains a
       device push token, and registers it with the backend; permission-denied is handled
       gracefully (no crash, clear UI state).
+- [ ] Sign-out and a failed refresh delete the device registration on the backend and call
+      `FirebaseMessaging.deleteToken()`; a rotated token is registered only while authenticated.
 - [ ] Loading, error, and empty states render.
 - [ ] All HTTP flows through the notification repository + Retrofit service; responses typed via the
       `@Serializable` DTOs / domain models; no Retrofit/OkHttp in composables or ViewModels.
@@ -47,13 +49,14 @@ Base `/api/v1/notifications`, envelope `{ success, data, meta? }`.
 - `PATCH /notifications/:id/read` → `AppNotification`.
 - `PATCH /notifications/read-all` → `{ updated }`.
 - Push token registration endpoint (confirm exact path with the backend, e.g.
-  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`).
+  `POST /notifications/devices` / `POST /devices` with `{ push_token, platform }`) and its
+  delete counterpart for sign-out (e.g. `DELETE /notifications/devices/:token`).
 
 ### UI / widgets used
 
 - `feature/notification/presentation/screen/NotificationsScreen`,
   `presentation/component/{NotificationList,PreferencesForm,PushToggle}`,
-  `data/remote/PushService`.
+  `data/remote/PushService` (Retrofit), `data/remote/PushMessagingService` (FCM).
 - Shared `AppCard`, `AppButton`, `Switch`/`Checkbox`, a badge/status chip, the async-state scaffold
   (loading/empty/`Failure`+retry), `Snackbar` feedback; the protected shell tab group.
 
@@ -77,8 +80,17 @@ Feature-first layout `feature/notification/{data,domain,presentation}`.
   request the runtime `POST_NOTIFICATIONS` permission (Android 13+) and obtain a device push
   token via Firebase Cloud Messaging (`firebase-messaging`) — the new dependency, the
   Google services Gradle plugin and the project's `google-services.json` require developer
-  approval (note it in the build report); then register the token with the backend and
-  re-register when the token rotates; a notification channel is created before the first
+  approval (note it in the build report). `app/google-services.json` is committed (it holds
+  identifiers, not secrets; restrict the API key in the Firebase console) so a clean checkout
+  still builds — default, changeable at `/setup` to "apply the Google services plugin only when
+  the file exists". The FCM receiver is
+  `feature/notification/data/remote/PushMessagingService.kt` (a `FirebaseMessagingService`,
+  `@AndroidEntryPoint`, declared in the manifest); `PushService` is the Retrofit service for the
+  device endpoints. Then register the token with the backend and re-register when the token
+  rotates (`onNewToken`) — only while authenticated; on sign-out and on refresh failure the
+  repository deletes the device registration on the backend (before tokens are cleared) and
+  calls `FirebaseMessaging.deleteToken()`, so the next user of the device never receives the
+  previous account's pushes; a notification channel is created before the first
   notification; foreground messages are pushed into the repository's `Flow` (never directly
   into composables).
 - **ViewModel** (`presentation/NotificationsViewModel` + `NotificationsUiState`) — paginated feed,

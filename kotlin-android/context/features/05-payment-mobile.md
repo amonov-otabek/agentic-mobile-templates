@@ -18,7 +18,7 @@ the backend payment API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The payments tab renders behind the auth gate (unauthenticated → `SignInRoute`).
+- [ ] The payments screen (a row on More) renders behind the auth gate (unauthenticated → `SignInRoute`).
 - [ ] The payment list paginates and filters by `status` (counts from `meta`).
 - [ ] Creating a payment validates the form, posts to `POST /payments`, reloads the list, and
       shows success/error via `Snackbar`; server field errors map onto inputs.
@@ -57,7 +57,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
 
 Feature-first layout `feature/payment/{data,domain,presentation}`.
 
-- **Payments screen** — new `PaymentsScreen` added to the protected shell graph (`PaymentsRoute`,
+- **Payments screen** — new `PaymentsScreen` added to the protected shell graph as a row on `MoreScreen`, not a bottom-bar item (`PaymentsRoute`,
   icon + localized label); thin route composable that composes the payments list, the create
   form, and the invoices list (sections or a `SingleChoiceSegmentedButtonRow`).
 - **Payment list** (`presentation/component/PaymentList`) — paginated list, filterable by `status`;

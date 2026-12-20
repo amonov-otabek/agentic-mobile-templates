@@ -48,10 +48,27 @@ or non-2xx response is thrown as `ApiError` (`status`, `code`, `message`, `field
   `Authorization: Bearer <token>` by the client on every request.
 - **Secure persistence**: access + refresh tokens are stored in `expo-secure-store`
   (Keychain / Keystore) via `shared/libs/storage.ts`; `localStorage` on web.
-  `AuthProvider` calls `loadSession()` on startup to rehydrate before first paint.
-- **Route guards** are client-side: the auth store status drives `(protected)` /
-  `(auth)` redirects. The server remains the source of truth (401 → treat as
-  unauthenticated and clear tokens).
+  `SessionProvider` calls `loadSession()` on startup; the status stays `restoring` until it settles.
+- **Refresh**: on a `401` from a request that carried a bearer, the client runs one
+  **single-flight** refresh (`POST /auth/refresh` with the stored refresh token, through a bare
+  `fetch`), stores the rotated pair and retries the original request once. Before refreshing it
+  compares the stored access token with the one the failed request used and, if they differ
+  (another call already refreshed), only retries — a second refresh would burn the rotated
+  refresh token. A failed refresh clears tokens and sets the session status to `anonymous`.
+  A `401` on a request without a bearer (the public endpoints: sign-in, sign-up, refresh, 2FA
+  verify) never refreshes — it is thrown as `ApiError` and shown inline by `error.code`.
+- **Route guards** are client-side: the session status (`restoring | authenticated |
+  anonymous`, `shared/libs/session.ts`) drives `(protected)` / `(auth)` redirects, and no guard
+  redirects while `restoring`. The server remains the source of truth.
+
+| Status | Client treatment |
+| --- | --- |
+| 400 | `ApiError` with `fields` → inline field errors |
+| 401 | authenticated request: refresh once, on failure → `anonymous` → `/sign-in`; public auth endpoint: inline error, no refresh |
+| 403 | typed forbidden `ApiError` → "not allowed" shown in place; the session is untouched |
+| 404 | not-found / empty state |
+| 409 | conflict message |
+| 5xx / network / timeout | error state with retry |
 
 ## Pagination convention
 

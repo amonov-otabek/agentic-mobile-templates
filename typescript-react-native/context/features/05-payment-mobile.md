@@ -18,7 +18,7 @@ backend payment API.
 
 `[x]` = available in this app (checked by `/review`). `[ ]` = not available yet.
 
-- [ ] The payments tab renders behind the auth guard (unauthenticated → `/sign-in`).
+- [ ] The payments screen (a row on More) renders behind the auth guard (unauthenticated → `/sign-in`).
 - [ ] The payment list paginates and filters by `status` (counts from `meta`).
 - [ ] Creating a payment validates with Zod, posts to `POST /payments`, invalidates the list,
       and shows success/error via toast; server field errors map onto inputs.
@@ -26,8 +26,8 @@ backend payment API.
 - [ ] The invoice list paginates/filters by `status`; Pay calls `PATCH /invoices/:id/pay` and
       refetches.
 - [ ] Loading, error, and empty states render on every list/form.
-- [ ] All HTTP flows through `api/payment.api` + `queries/payment.queries`; responses typed
-      via `types/payment.types`; no `fetch` in components.
+- [ ] All HTTP flows through `api/paymentApi` + `queries/paymentQueries`; responses typed
+      via `types/paymentTypes`; no `fetch` in components.
 - [ ] All labels localized (en/ru/uz).
 - [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
 
@@ -45,8 +45,8 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
 
 ### UI / components used
 
-- `features/payment/components/{payment-list,payment-create-form,invoice-list}`,
-  `features/payment/pages/payments-page`.
+- `features/payment/components/{PaymentList,PaymentCreateForm,InvoiceList}`,
+  `features/payment/pages/PaymentsPage`.
 - Shared `Card`, `Input`, `Field`, `Label`, `Button`, `Text`, a badge/status element, a
   confirm modal, an empty/loading state; `shared/hooks/useToast`; `Icons`; `(protected)`
   tab group.
@@ -55,21 +55,26 @@ Base `/api/v1`, envelope `{ success, data, meta? }`.
 
 ### Scope
 
-- **Payments screen** — new `(protected)/payments.tsx` route file + `Tabs.Screen` entry (icon
-  `Icons.payments`), thin: renders `features/payment/pages/payments-page`, which composes the
+- **Payments screen** — new `(protected)/payments.tsx` route file, registered with
+  `Tabs.Screen` `href: null` and reached from a `MoreMenu` row (icon `Icons.payments`) — not a
+  tab; thin: renders `features/payment/pages/PaymentsPage`, which composes the
   payments list, the create form, and the invoices list (sections or a segmented control).
-- **Payment list** (`components/payment-list`) — paginated `FlatList`, filterable by `status`;
+- **Payment list** (`components/PaymentList`) — paginated `FlatList`, filterable by `status`;
   per-row refund action (confirm via a modal/dialog); status badges via semantic tokens.
-- **Payment create form** (`components/payment-create-form`) — Zod-validated
-  (`validators/payment.validator`) amount/currency/description; create mutation.
-- **Invoice list** (`components/invoice-list`) — paginated, filterable by `status`; per-row
+- **Payment create form** (`components/PaymentCreateForm`) — Zod-validated
+  (`validators/createPayment`) amount/currency/description; create mutation.
+- **Invoice list** (`components/InvoiceList`) — paginated, filterable by `status`; per-row
   Pay action (confirm).
-- **Queries** (`queries/payment.queries`) — `usePayments`, `useCreatePayment`,
+- **Queries** (`queries/paymentQueries`) — `usePayments`, `useCreatePayment`,
   `useRefundPayment`, `useInvoices`, `usePayInvoice`; mutations invalidate the relevant lists.
-  Typed via `types/payment.types` (`Payment`, `Invoice`, `CreatePaymentDto`,
+  Typed via `types/paymentTypes` (`Payment`, `Invoice`, `CreatePaymentDto`,
   `PaymentListQuery`, `InvoiceListQuery`).
-- **API** (`api/payment.api`) — thin wrappers over `shared/libs/api`.
-- Loading / error / empty / success states; server field errors map onto inputs.
+- **API** (`api/paymentApi`) — thin wrappers over `shared/libs/api`.
+- Loading / error / empty / success states; server field errors map onto inputs. Amounts are
+  never floats: the DTO carries integer minor units or a decimal string — whichever the locked
+  contract carries — the Zod schema parses input the same way, there is no `number` arithmetic
+  on decimal amounts, and display goes through `Intl.NumberFormat`. Submit / refund / pay are
+  disabled while their mutation runs, so a double tap cannot submit twice.
 - Out of scope: a real payment-gateway/native-pay integration, checkout/redirect flows,
   webhooks (server-side).
 

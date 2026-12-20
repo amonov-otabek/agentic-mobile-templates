@@ -53,8 +53,13 @@ shown directly (or remapped to a local string by code).
 - Storage: both tokens live in `flutter_secure_storage` (`core/storage`) — never in
   prefs, logs, or source.
 - Refresh: a `dio` interceptor catches `401`, performs a **single-flight** refresh via
-  the refresh token, retries the original request once, and on refresh failure clears
-  tokens and routes to login (`go_router` redirect).
+  the refresh token (`core/network/token_refresher`), retries the original request once, and on
+  refresh failure clears tokens and routes to login (`go_router` redirect). It never refreshes
+  for a request that carried no `Authorization` header (the public endpoints — sign-in,
+  sign-up, refresh, 2FA verify: their `401` is shown inline, branching on `error.code`) or that
+  was already retried; and when the stored access token differs from the one on the failed
+  request (another call already refreshed) it retries with the stored token instead of
+  refreshing again — a second refresh would burn the rotated refresh token.
 - Default posture: treat endpoints as protected unless documented public (auth/health
   /register). The app attaches the token to all `/api/v1` calls except the explicit
   public ones.
@@ -78,8 +83,8 @@ shown directly (or remapped to a local string by code).
 | Status | Failure | UI treatment |
 | --- | --- | --- |
 | 400 | `ValidationFailure(fields)` | inline field errors |
-| 401 | `AuthFailure` | trigger refresh; on failure → login |
-| 403 | `ForbiddenFailure` | "not allowed" message |
+| 401 | `AuthFailure(code)` | authenticated request: refresh once, on failure → login; public auth endpoint (sign-in, 2FA verify…): inline error by `error.code`, no refresh |
+| 403 | `ForbiddenFailure` | "not allowed" message in place — never signs the user out |
 | 404 | `NotFoundFailure` | empty / not-found state |
 | 409 | `ConflictFailure` | conflict message (e.g. duplicate) |
 | 5xx / network / timeout | `ServerFailure` / `NetworkFailure` | retry affordance |

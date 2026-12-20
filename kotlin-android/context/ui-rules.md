@@ -42,7 +42,7 @@ interactive: default, pressed, focused, disabled, loading. Required data
 states for anything async: loading, empty, error, success.
 
 Naming: one top-level composable per file, the file named after it in PascalCase
-(`SignInForm.kt` holds `SignInForm`); package names lowercase. Screens end in `Screen`.
+(`SignInForm.kt` holds `SignInForm`; the one exception is `App.kt`, see `architecture.md`); package names lowercase. Screens end in `Screen`.
 Every composable that emits UI takes `modifier: Modifier = Modifier` as its first optional
 parameter and applies it to its root element.
 

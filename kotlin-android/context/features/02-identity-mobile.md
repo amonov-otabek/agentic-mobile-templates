@@ -48,7 +48,7 @@ Base `/api/v1`, envelope `{ success, data, meta? }`. Branch on `error.code` / `e
 (messages are i18n-localized server-side).
 
 - **Auth:** `POST /auth/sign-in` (2FA → `requires_two_fa` + `pending_token`, else `tokens`)
-  · `POST /auth/sign-up` · `POST /auth/refresh` (`{ refresh_token }` → rotated pair)
+  · `POST /auth/sign-up` · `POST /auth/refresh` (`{ refresh_token }` → rotated pair; called only by `TokenRefresher`)
   · `POST /auth/logout` (`{ refresh_token }`).
 - **Verify / password:** `POST /auth/verify-email-link` · `POST /auth/forgot-password`
   · `POST /auth/reset-password` · `PATCH /auth/password`.
@@ -101,10 +101,12 @@ components).
 
 #### Session, token, and state handling
 
-- **Auth repository** (`data/repository/AuthRepositoryImpl`) — sign-in/up/refresh/logout/
-  verify/forgot/reset via the Retrofit service; persists the access + refresh pair through the
+- **Auth repository** (`data/repository/AuthRepositoryImpl`) — sign-in/up/logout/
+  verify/forgot/reset via the Retrofit service (never refresh — `POST /auth/refresh` is called
+  only by FEAT-01's `core/network/TokenRefresher`); persists the access + refresh pair through the
   `TokenStore`; maps exceptions → `Failure`.
-- **Session state** (`domain/repository/SessionRepository`, implemented in `data/repository`) —
+- **Session state** (`core/session/SessionState`, shipped by FEAT-01 — this feature drives it
+  from the auth repository; it adds no second holder) —
   one `StateFlow` of immutable state (`status: Unknown | Authenticated | Unauthenticated`, `user`,
   `pendingTwoFa`); hydrates from `TokenStore` on launch (the nav host waits on a non-`Unknown`
   status before drawing a destination — keep the splash screen until then); sign-in / sign-up /
@@ -124,11 +126,11 @@ components).
   (`GET /sessions`, `DELETE /sessions/:id`, `DELETE /sessions`).
 - **Admin users screen** (`AdminUsersScreen`) + components: paginated user list
   (`GET /admin/users`), toggle-active, role assignment (`GET /admin/roles` +
-  `PATCH /admin/users/:id/role`), delete. The tab/route is gated on `user.role == "admin"` (in
+  `PATCH /admin/users/:id/role`), delete. The More row and the route are gated on `user.role == "admin"` (in
   the auth gate); the API enforces it.
 - **Out of scope:** OAuth providers, devices/security center, biometric unlock, push
-  registration (FEAT-06). The refresh `Authenticator` itself ships in FEAT-01; this feature
-  provides the refresh repository call it invokes.
+  registration (FEAT-06). The refresh `Authenticator` and its `TokenRefresher` ship complete in
+  FEAT-01; this feature never calls `/auth/refresh` itself.
 
 ## Implementation home
 

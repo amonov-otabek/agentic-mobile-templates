@@ -42,7 +42,9 @@ launch`). `kit_check.py --debt` lists them all.
 - **Kotlin coding conventions** are the baseline; ktlint (style), detekt (static analysis)
   and Android Lint are the enforced rulesets. All three must be clean — warnings are failures.
 - **Naming:** PascalCase file names matching the class or composable they hold
-  (`AuthRepositoryImpl.kt`, `SignInScreen.kt`); package names all lowercase, no underscores;
+  (`AuthRepositoryImpl.kt`, `SignInScreen.kt`) — named exceptions: `App.kt`
+  (`MainApplication` + `App()`) and the `ui/theme` token files (`Color.kt`, `Type.kt`,
+  `Shape.kt`, `Tokens.kt`, `Theme.kt`), which is why ktlint's `filename` rule is disabled; package names all lowercase, no underscores;
   composables PascalCase nouns; functions and properties camelCase; constants
   `UPPER_SNAKE_CASE`. A file's `package` matches its directory.
 - **Null safety** — no `!!` to silence the compiler; narrow with `?.`, `?:`, smart casts or
@@ -77,7 +79,10 @@ launch`). `kit_check.py --debt` lists them all.
   the ViewModel never holds a `NavController`, `Context` or composable reference.
 - Dependencies are constructor-injected with Hilt (`@Inject`, `@HiltViewModel`), never via
   global singletons or service locators. Coroutine dispatchers are injected, not hardcoded.
-- Work launches in `viewModelScope`; never `GlobalScope`, never `runBlocking` in app code.
+- Work launches in `viewModelScope`; never `GlobalScope`, never `runBlocking` in app code —
+  the one documented exception is the OkHttp `Authenticator` in `core/network` (a synchronous
+  callback on an OkHttp thread), which may `runBlocking` the refresh inside its `synchronized`
+  single-flight block. The auth interceptor never blocks: it reads `TokenStore`'s in-memory cache.
 
 ## Layered feature rules
 
@@ -116,7 +121,8 @@ launch`). `kit_check.py --debt` lists them all.
   secrets compiled into the binary — config via `BuildConfig` fields; signing keys and
   keystore passwords never in the repo.
 - Validate/clamp anything used in a request (ids, query params) before sending.
-- HTTPS only: cleartext traffic stays disabled. Release builds are minified with R8.
+- HTTPS only: cleartext traffic stays disabled in every build type (e2e uses an HTTPS
+  MockWebServer — FEAT-08). Release builds are minified with R8.
 - Respect `FLAG_SECURE` / no-screenshot needs on sensitive screens when scoped.
 
 ## Accessibility
@@ -141,7 +147,8 @@ launch`). `kit_check.py --debt` lists them all.
   source file, never inside a module/feature folder. `Setup.kt` keeps the suite
   self-contained: tests run on a clean checkout with no developer `local.properties` values.
 - JUnit 4 + `kotlinx-coroutines-test` (`runTest`) for unit specs (ViewModels, repositories,
-  mappers); Turbine for `Flow` / `StateFlow` assertions; MockK for mocks (prefer hand-written
+  mappers) — the harness (deps, `Setup.kt`, `Helpers.kt`, `MainSpec.kt`, `AppSpec.kt`) ships with
+  FEAT-01, so every feature writes its specs as it is built; Turbine for `Flow` / `StateFlow` assertions; MockK for mocks (prefer hand-written
   fakes for repositories); Robolectric + Compose UI test for composables on the JVM;
   instrumented Compose UI test for critical e2e flows. File suffix is `Spec.kt`, never `Test.kt`.
 - New behavior ships with a happy-path test plus at least one edge/error case

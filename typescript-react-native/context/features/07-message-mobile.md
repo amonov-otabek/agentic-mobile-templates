@@ -25,8 +25,8 @@ message API.
 - [ ] The message list paginates and filters by `status` (counts from `meta`) and renders
       channel + delivery-status badges.
 - [ ] Loading, error, and empty states render on the form and list.
-- [ ] All HTTP flows through `api/message.api` + `queries/message.queries`; responses typed
-      via `types/message.types`; no `fetch` in components.
+- [ ] All HTTP flows through `api/messageApi` + `queries/messageQueries`; responses typed
+      via `types/messageTypes`; no `fetch` in components.
 - [ ] All labels localized (en/ru/uz).
 - [ ] Tokens-only styling, a11y, lint, typecheck, build, and tests pass.
 
@@ -42,8 +42,8 @@ Base `/api/v1/messages`, envelope `{ success, data, meta? }`.
 
 ### UI / components used
 
-- `features/message/components/{message-compose-form,message-list}`,
-  `features/message/pages/messages-page`.
+- `features/message/components/{MessageComposeForm,MessageList}`,
+  `features/message/pages/MessagesPage`.
 - Shared `Card`, `Input`, `Field`, `Label`, `Button`, `Text`, a textarea (multiline `Input`),
   a select/picker for channel, a badge/status element, an empty/loading state;
   `shared/hooks/useToast`; `Icons`; `(protected)` tab group.
@@ -53,17 +53,17 @@ Base `/api/v1/messages`, envelope `{ success, data, meta? }`.
 ### Scope
 
 - **Messages screen** — at `(protected)/messages.tsx`
-  with a thin route that renders `features/message/pages/messages-page` (compose form +
+  with a thin route that renders `features/message/pages/MessagesPage` (compose form +
   message list sections).
-- **Compose form** (`components/message-compose-form`) — Zod-validated
-  (`validators/message.validator`): channel (`email` | `sms`), recipient, subject/body;
+- **Compose form** (`components/MessageComposeForm`) — Zod-validated
+  (`validators/createMessage`): channel (`email` | `sms`), recipient, subject/body;
   create mutation enqueues an async delivery job server-side.
-- **Message list** (`components/message-list`) — paginated `FlatList`, filterable by `status`;
+- **Message list** (`components/MessageList`) — paginated `FlatList`, filterable by `status`;
   each row shows channel, recipient, and a delivery-status badge (queued/sent/failed).
-- **Queries** (`queries/message.queries`) — `useMessages` (paginated), `useMessage` (detail),
-  `useCreateMessage` (invalidates the list). Typed via `types/message.types` (`Message`,
+- **Queries** (`queries/messageQueries`) — `useMessages` (paginated), `useMessage` (detail),
+  `useCreateMessage` (invalidates the list). Typed via `types/messageTypes` (`Message`,
   `CreateMessageDto`, `MessageListQuery`).
-- **API** (`api/message.api`) — thin wrappers over `shared/libs/api`.
+- **API** (`api/messageApi`) — thin wrappers over `shared/libs/api`.
 - Loading / error / empty / success states; status badges via semantic tokens; server field
   errors map onto inputs.
 - Out of scope: live status streaming, provider/template configuration (server-side),

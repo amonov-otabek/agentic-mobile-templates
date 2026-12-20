@@ -124,6 +124,8 @@ launch`). `kit_check.py --debt` lists them all.
 
 - Tokens only in `expo-secure-store` (native) via `shared/libs/storage.ts`; never in
   plain AsyncStorage or app state files. Never log tokens, passwords, or PII.
+- Only a `401` whose refresh fails ends the session. A `403` never signs the user out — it is
+  a typed forbidden error rendered in place.
 - `EXPO_PUBLIC_*` is bundled into the app — never put a secret there; it is for public
   config (the API base URL) only.
 
@@ -133,9 +135,9 @@ launch`). `kit_check.py --debt` lists them all.
   mirrors its source file — see `context/architecture.md` → **Test structure**. Never beside a
   source file, never inside a module/feature folder. `setup` keeps the suite
   self-contained: tests run on a clean checkout with no developer `.env`.
-- No runner is wired yet. When introduced, new behavior ships with a happy-path test
-  plus at least one edge/error case; pre-existing tests stay green. Record the test
-  command in `context/architecture.md`.
+- `jest-expo` + React Native Testing Library, wired by FEAT-01 (`pnpm test`). New behavior
+  ships with a happy-path test plus at least one edge/error case; pre-existing tests stay
+  green. E2E flows are Maestro YAML under `test/e2e/`.
 
 ## Comments, TODOs, dependencies
 
